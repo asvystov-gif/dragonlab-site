@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import content from './content/site.json'
+import news from './content/news.json'
 
 const NAV = [
   ['#about', 'Про нас'],
@@ -108,12 +110,44 @@ function Help() {
   )
 }
 
+const fmtDate = (d) =>
+  new Date(d).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' })
+
+function NewsCard({ item }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <article className="news-card">
+      {item.image && (
+        <img src={import.meta.env.BASE_URL + item.image} alt={item.title} loading="lazy" />
+      )}
+      <div className="news-card__body">
+        <time dateTime={item.date}>{fmtDate(item.date)}</time>
+        <h3>{item.title}</h3>
+        <p className={open ? '' : 'clamp'}>{item.text}</p>
+        <div className="news-card__actions">
+          <button type="button" className="link-btn" onClick={() => setOpen(!open)}>
+            {open ? 'Згорнути' : 'Розгорнути'}
+          </button>
+          <a href={item.source_url} target="_blank" rel="noopener">
+            {item.platform === 'facebook' ? 'Facebook' : 'Instagram'} ↗
+          </a>
+        </div>
+      </div>
+    </article>
+  )
+}
+
 function News() {
-  // TODO: cards from content/news.json (built by scripts/build_news.py).
+  const items = news.slice(0, 9)
   return (
     <section className="section" id="news">
       <div className="container">
         <h2>Новини</h2>
+        {items.length > 0 && (
+          <div className="news-grid">
+            {items.map((n) => <NewsCard key={n.id} item={n} />)}
+          </div>
+        )}
         <p>Більше — в нашому <a href={content.social.instagram}>Instagram</a>.</p>
       </div>
     </section>

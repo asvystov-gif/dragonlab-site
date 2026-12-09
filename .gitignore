@@ -6,3 +6,4 @@ media/
 __pycache__/
 .venv/
 .claude/settings.local.json
+logs/
