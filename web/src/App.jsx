@@ -87,26 +87,48 @@ function Goals() {
 }
 
 function Support() {
-  const { monobankUrl, qrImage } = content.donate
+  const { monobankUrl, qrImage, jarName, uses = [], collage = [] } = content.donate
   return (
-    <section className="section" id="support">
-      <div className="container grid-2">
-        <div>
-          <h2>Підтримати</h2>
-          <p><strong>Допомогти просто!</strong> Ваша підтримка = більше дронів для армії. Кожен донат має значення.</p>
-          <div className="donate">
-            {qrImage && <img className="donate__qr" src={img(qrImage)} alt="QR-код банки DragonLab на monobank" width="180" height="180" />}
-            <div>
-              <p><strong>{content.donate.jarName}</strong><br />
-                <a href={monobankUrl} target="_blank" rel="noopener">{monobankUrl.replace('https://', '')}</a></p>
-              <p className="donate__hint">Відскануйте QR-код камерою телефона або натисніть кнопку — можна задонатити з будь-якої картки, не лише monobank.</p>
-              <a className="btn" href={monobankUrl} target="_blank" rel="noopener">Задонатити</a>
+    <section className="section support" id="support">
+      <div className="container">
+        <div className="support__grid">
+          <div className="support__main">
+            <h2>Підтримати</h2>
+            <p className="support__lead"><strong>Допомогти просто!</strong> Ваша підтримка = більше дронів для армії. Кожен донат має значення.</p>
+            <p>Ми виготовляємо і передаємо дрони згідно із запитами та потребами військових, без будь-якої комерційної вигоди.</p>
+            {uses.length > 0 && (
+              <>
+                <h3 className="support__subtitle">На що йдуть кошти</h3>
+                <ul className="support__uses">
+                  {uses.map((u) => (
+                    <li key={u.title}><strong>{u.title}</strong><span>{u.text}</span></li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <div className="donate">
+              {qrImage && <img className="donate__qr" src={img(qrImage)} alt="QR-код банки DragonLab на monobank" width="160" height="160" />}
+              <div className="donate__body">
+                <p className="donate__jar"><strong>{jarName}</strong><br />
+                  <a href={monobankUrl} target="_blank" rel="noopener">{monobankUrl.replace('https://', '')}</a></p>
+                <p className="donate__hint">Відскануйте QR-код камерою телефона або натисніть кнопку — можна задонатити з будь-якої картки, не лише monobank.</p>
+                <a className="btn donate__btn" href={monobankUrl} target="_blank" rel="noopener">Задонатити</a>
+              </div>
             </div>
           </div>
+          <div className="collage">
+            {collage.map((c, i) => (
+              <img key={c.image} className={`collage__item collage__item--${i + 1}`} src={img(c.image)} alt={c.alt} loading="lazy" />
+            ))}
+          </div>
         </div>
-        <div className="photo-pair">
-          <img className="photo" src={img('site/bomber.webp')} alt="FPV-бомбер DragonLab" loading="lazy" />
-          <img className="photo" src={img('site/planes.webp')} alt="FPV-літаки DragonLab перед обльотом" loading="lazy" />
+        <div className="support__stats">
+          {content.stats.map((s) => (
+            <div key={s.label}>
+              <div className="support__num">{s.value}</div>
+              <div className="stat__label">{s.label}</div>
+            </div>
+          ))}
         </div>
       </div>
     </section>
