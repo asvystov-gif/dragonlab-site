@@ -73,8 +73,9 @@
     }
   ],
   "donate": {
-    "monobankUrl": "",
-    "qrImage": ""
+    "monobankUrl": "https://send.monobank.ua/jar/3DWgdJyh46",
+    "qrImage": "site/monobank-qr.png",
+    "jarName": "Банка DragonLab на monobank"
   },
   "social": {
     "instagram": "https://www.instagram.com/dragonlabteam/",

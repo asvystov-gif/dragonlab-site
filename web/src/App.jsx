@@ -88,9 +88,15 @@ function Support() {
         <div>
           <h2>Підтримати</h2>
           <p><strong>Допомогти просто!</strong> Ваша підтримка = більше дронів для армії. Кожен донат має значення.</p>
-          {qrImage && <img src={qrImage} alt="QR-код банки monobank" width="200" height="200" />}
-          {monobankUrl && <a className="btn" href={monobankUrl} target="_blank" rel="noopener">Задонатити через monobank</a>}
-          {!qrImage && !monobankUrl && <p><em>[Реквізити банки буде додано]</em></p>}
+          <div className="donate">
+            {qrImage && <img className="donate__qr" src={img(qrImage)} alt="QR-код банки DragonLab на monobank" width="180" height="180" />}
+            <div>
+              <p><strong>{content.donate.jarName}</strong><br />
+                <a href={monobankUrl} target="_blank" rel="noopener">{monobankUrl.replace('https://', '')}</a></p>
+              <p className="donate__hint">Відскануйте QR-код камерою телефона або натисніть кнопку — можна задонатити з будь-якої картки, не лише monobank.</p>
+              <a className="btn" href={monobankUrl} target="_blank" rel="noopener">Задонатити</a>
+            </div>
+          </div>
         </div>
         <div className="photo-pair">
           <img className="photo" src={img('site/bomber.webp')} alt="FPV-бомбер DragonLab" loading="lazy" />

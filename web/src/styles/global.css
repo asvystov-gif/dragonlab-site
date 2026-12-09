@@ -61,3 +61,8 @@ summary { cursor: pointer; font-weight: 600; }
 .photo-pair .photo { aspect-ratio: 1; }
 .card { overflow: hidden; }
 .card__img { width: calc(100% + 2 * var(--space-3)); margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) var(--space-2); aspect-ratio: 4 / 3; object-fit: cover; object-position: center 20%; max-width: none; }
+
+/* Donate */
+.donate { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; margin-top: var(--space-2); }
+.donate__qr { border: 1px solid #d5dcdb; border-radius: var(--radius); padding: 6px; background: #fff; }
+.donate__hint { font-size: var(--fs-small); color: var(--color-muted); }
