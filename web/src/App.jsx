@@ -28,14 +28,19 @@ function Header() {
 }
 
 function Hero() {
-  // TODO: autoplay muted FPV video (web/public/video/hero.mp4) with sound toggle, per mockup.
   return (
-    <section
-      className="hero"
-      id="top"
-      style={{ backgroundImage: `linear-gradient(rgba(0,0,0,.65), rgba(0,0,0,.75)), url(${img('site/hero.webp')})` }}
-    >
-      <div className="container">
+    <section className="hero" id="top">
+      <video
+        className="hero__video"
+        src={`${import.meta.env.BASE_URL}video/hero.mp4`}
+        poster={img('site/hero.webp')}
+        autoPlay
+        muted
+        loop
+        playsInline
+        aria-hidden="true"
+      />
+      <div className="container hero__content">
         <h1>FPV-дрони для захисників України</h1>
         <p>З перших днів повномасштабного вторгнення волонтерська команда DragonLab допомагає ЗСУ: виготовляє, ретельно тестує і безкоштовно передає дрони на фронт.</p>
         <a href="#support" className="btn">Підтримати</a>
@@ -176,10 +181,21 @@ function News() {
 }
 
 function Results() {
-  // TODO: carousel of strike footage frames (only already-public, safety-checked material).
   return (
     <section className="section section--dark" id="results">
-      <div className="container"><h2>Результати</h2></div>
+      <div className="container">
+        <h2>Результати</h2>
+        <p className="results__lead">Дрони DragonLab у роботі: ураження техніки, укриттів і станцій РЕБ ворога. Відео надали пілоти 77-ї бригади.</p>
+        <video
+          className="results__video"
+          src={`${import.meta.env.BASE_URL}video/results.mp4`}
+          poster={img('site/results-poster.webp')}
+          controls
+          muted
+          playsInline
+          preload="none"
+        />
+      </div>
     </section>
   )
 }

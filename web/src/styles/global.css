@@ -72,3 +72,13 @@ summary { cursor: pointer; font-weight: 600; }
 .partner:hover, .partner:focus-visible { background: var(--color-accent-hover); }
 .partner p { margin: 0; }
 .partner__link { margin-top: auto; font-size: var(--fs-small); text-decoration: underline; }
+
+/* Hero background video */
+.hero { position: relative; overflow: hidden; isolation: isolate; }
+.hero__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.hero::before { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(0,0,0,.6), rgba(0,0,0,.75)); z-index: -1; }
+.hero__content { position: relative; }
+
+/* Results video */
+.results__lead { max-width: 44rem; }
+.results__video { width: 100%; max-width: 960px; aspect-ratio: 16 / 9; display: block; margin-top: var(--space-3); border-radius: var(--radius); background: #000; }
