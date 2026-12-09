@@ -2,6 +2,8 @@ import { useState } from 'react'
 import content from './content/site.json'
 import news from './content/news.json'
 
+const img = (path) => `${import.meta.env.BASE_URL}img/${path}`
+
 const NAV = [
   ['#about', 'Про нас'],
   ['#help', 'Майстерня'],
@@ -27,7 +29,11 @@ function Header() {
 function Hero() {
   // TODO: autoplay muted FPV video (web/public/video/hero.mp4) with sound toggle, per mockup.
   return (
-    <section className="hero" id="top">
+    <section
+      className="hero"
+      id="top"
+      style={{ backgroundImage: `linear-gradient(rgba(0,0,0,.65), rgba(0,0,0,.75)), url(${img('site/hero.webp')})` }}
+    >
       <div className="container">
         <h1>FPV-дрони для захисників України</h1>
         <p>Волонтерська команда DragonLab виготовляє, ретельно тестує і безкоштовно передає дрони на фронт.</p>
@@ -43,10 +49,10 @@ function About() {
       <div className="container">
         <h2>Про нас</h2>
         <div className="grid-2">
-          <div>{/* TODO: team photo */}</div>
+          <img className="photo" src={img('site/team.webp')} alt="Команда DragonLab на благодійному ярмарку" loading="lazy" />
           <div>
             <h3>Вітаємо на сторінці DragonLab!</h3>
-            <p>Ми — команда волонтерів, яка власноруч створює дрони для наших захисників. Кожен дрон — це крок до перемоги, це шанс знищити техніку окупанта і зберегти життя наших захисників.</p>
+            <p>Ми — волонтерська команда з Львівщини з власною майстернею. Почали з перших днів повномасштабного вторгнення, згодом друкували деталі на 3D-принтерах, а з липня 2023 року виготовляємо FPV-дрони. Сьогодні робимо FPV-дрони (зокрема на оптоволокні), FPV-літаки, бомбери, системи скиду та «Нитку». Комплектуючі — за собівартістю, без націнок. Кожен виріб облітуємо і тестуємо, перш ніж передати військовим.</p>
             <div className="stats">
               {content.stats.map((s) => (
                 <div key={s.label}>
@@ -86,7 +92,10 @@ function Support() {
           {monobankUrl && <a className="btn" href={monobankUrl} target="_blank" rel="noopener">Задонатити через monobank</a>}
           {!qrImage && !monobankUrl && <p><em>[Реквізити банки буде додано]</em></p>}
         </div>
-        <div>{/* TODO: photos — drone, plane */}</div>
+        <div className="photo-pair">
+          <img className="photo" src={img('site/bomber.webp')} alt="FPV-бомбер DragonLab" loading="lazy" />
+          <img className="photo" src={img('site/planes.webp')} alt="FPV-літаки DragonLab перед обльотом" loading="lazy" />
+        </div>
       </div>
     </section>
   )

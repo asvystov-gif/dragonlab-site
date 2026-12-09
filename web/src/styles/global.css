@@ -53,3 +53,9 @@ summary { cursor: pointer; font-weight: 600; }
 .clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .news-card__actions { display: flex; justify-content: space-between; align-items: center; margin-top: auto; font-size: var(--fs-small); }
 .link-btn { background: none; border: 0; color: inherit; text-decoration: underline; cursor: pointer; padding: 0; font: inherit; }
+
+/* Photos */
+.hero { background-size: cover; background-position: center; padding-block: calc(var(--space-5) * 2); }
+.photo { width: 100%; border-radius: var(--radius); object-fit: cover; aspect-ratio: 4 / 3; }
+.photo-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.photo-pair .photo { aspect-ratio: 1; }

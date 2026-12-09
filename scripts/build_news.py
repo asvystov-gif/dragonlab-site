@@ -5,7 +5,7 @@ Usage: python scripts/build_news.py media/news-draft.json [--originals media/ori
 
 Draft item: {id, date (YYYY-MM-DD), title, text, image (file in originals or null), source_url, platform}
 Images are converted to WebP (960px wide, metadata stripped) and referenced as "img/news/<name>.webp".
-Items already in the feed (same id or source_url) are skipped.
+Items whose id is already in the feed are refreshed (text, image); others with a known source_url are skipped.
 """
 import argparse
 import json
@@ -39,13 +39,21 @@ def main() -> None:
     seen = {n["id"] for n in feed} | {n["source_url"] for n in feed}
     draft = json.loads(a.draft.read_text(encoding="utf-8"))
 
-    added = 0
+    by_id = {n["id"]: n for n in feed}
+    added = updated = 0
     for item in draft:
         missing = [k for k in REQUIRED if not item.get(k)]
         if missing:
             print(f"skip (missing {missing}): {item.get('id')}")
             continue
-        if item["id"] in seen or item["source_url"] in seen:
+        if item["id"] in by_id:  # same draft id: refresh text and image
+            entry = by_id[item["id"]]
+            entry.update({k: item[k] for k in REQUIRED})
+            src = a.originals / item["image"] if item.get("image") else None
+            entry["image"] = convert(src, a.img_dir) if src and src.exists() else None
+            updated += 1
+            continue
+        if item["source_url"] in seen:
             continue
         entry = {k: item[k] for k in REQUIRED}
         entry["image"] = None
@@ -62,7 +70,7 @@ def main() -> None:
     feed.sort(key=lambda n: n["date"], reverse=True)
     feed = feed[: a.max]
     a.feed.write_text(json.dumps(feed, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"added {added}, feed now has {len(feed)} items")
+    print(f"added {added}, updated {updated}, feed now has {len(feed)} items")
 
 
 if __name__ == "__main__":
