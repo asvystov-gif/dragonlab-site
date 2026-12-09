@@ -148,7 +148,8 @@ function NewsCard({ item }) {
 }
 
 function News() {
-  const items = news.slice(0, 9)
+  const [count, setCount] = useState(8)
+  const items = news.slice(0, count)
   return (
     <section className="section" id="news">
       <div className="container">
@@ -157,6 +158,9 @@ function News() {
           <div className="news-grid">
             {items.map((n) => <NewsCard key={n.id} item={n} />)}
           </div>
+        )}
+        {count < news.length && (
+          <p><button type="button" className="btn btn--outline" onClick={() => setCount(count + 8)}>Показати ще</button></p>
         )}
         <p>Більше — в нашому <a href={content.social.instagram}>Instagram</a>.</p>
       </div>

@@ -15,7 +15,7 @@
     "text": "Команда DragonLab передала захисникам ще 25 систем скиду та зарядну станцію. Від квітня 2026 року ми виготовили вже 270 систем скиду — зокрема для Mavic Matrice 4T. Підтримайте листопадовий збір, щоб наступна партія вирушила швидше.",
     "source_url": "https://www.facebook.com/andriy.svystovych/posts/pfbid0WqzTVin6S9JxJmu54VT7WuSRQjWYEXbSSQDwC4X5BA46GNfv8eyKgEXDhFuJA1Aul",
     "platform": "facebook",
-    "image": null
+    "image": "img/news/dragonlab-facebook-2026-11-23-cover.webp"
   },
   {
     "id": "2026-10-23-kronshteiny",
@@ -42,7 +42,7 @@
     "text": "Ще одна партія допомоги вирушила до захисників: 10 FPV-дронів і 10 систем скиду для бійців штурмового полку. Разом із нею ми відкрили жовтневий збір на компоненти. Дякуємо, що допомагаєте нам допомагати!",
     "source_url": "https://www.instagram.com/p/DeNR9HdK5_d/",
     "platform": "instagram",
-    "image": null
+    "image": "img/news/dragonlab-instagram-2026-10-07-1.webp"
   },
   {
     "id": "2026-09-30-shkola",
@@ -51,7 +51,7 @@
     "text": "Напередодні Дня захисників і захисниць разом із військовими 2-ї Галицької бригади ми провели для учнів Перемишлянської школи №1 демонстрацію сучасних засобів ведення війни. Для нас важливо не лише допомагати армії сьогодні, а й виховувати свідоме покоління. А вже за кілька днів школа передала команді 40 000 грн, зібраних на благодійному ярмарку.",
     "source_url": "https://www.facebook.com/andriy.svystovych/posts/pfbid05fdideTnH2SLdTRjr5TYGLZyvxvc7oAgWiDqmpRExubyMNeHF6KqMUb8rLxuuB8wl",
     "platform": "facebook",
-    "image": null
+    "image": "img/news/dragonlab-instagram-2026-10-01-1.webp"
   },
   {
     "id": "2026-09-23-nytka",
@@ -60,7 +60,7 @@
     "text": "Ми передали захисникам 75 систем скиду і 60 систем «Нитка». «Нитка» заплутує пропелери ворожих дронів, і ті падають. Збір на наступну партію деталей зараз іде повільно, тож особливо розраховуємо на вашу підтримку.",
     "source_url": "https://www.instagram.com/p/DdorgQOiuUL/",
     "platform": "instagram",
-    "image": null
+    "image": "img/news/dragonlab-instagram-2026-09-23-1.webp"
   },
   {
     "id": "2026-09-17-50-fpv",
@@ -69,7 +69,7 @@
     "text": "Ще 50 FPV-дронів, виготовлених і налаштованих під потреби підрозділу, прибули до батальйону безпілотних систем 77-ї бригади. Разом із ними поїхала львівська кава та домашня тушонка від друзів команди. Останні місяці темпи зборів просіли — тож зараз особливо розраховуємо на вашу підтримку.",
     "source_url": "https://www.facebook.com/reel/1659280265889333/",
     "platform": "facebook",
-    "image": null
+    "image": "img/news/dragonlab-instagram-2026-09-17-cover.webp"
   },
   {
     "id": "2026-08-16-lavra",
@@ -81,13 +81,49 @@
     "image": "img/news/dragonlab-facebook-2026-08-16-1.webp"
   },
   {
+    "id": "2026-08-16-pomichnyky",
+    "date": "2026-08-16",
+    "title": "Маленькі помічники в майстерні",
+    "text": "Наймолодші учасники DragonLab допомагають команді: перевіряють мультиметром type-c входи систем скиду перед відправкою. Так діти вчаться працювати з електронікою і долучаються до справжньої допомоги захисникам.",
+    "source_url": "https://www.instagram.com/reel/DcGn04gqAFp/",
+    "platform": "instagram",
+    "image": "img/news/dragonlab-instagram-2026-08-16-cover.webp"
+  },
+  {
+    "id": "2026-07-07-skydy-nytky",
+    "date": "2026-07-07",
+    "title": "75 систем скиду і 30 «Ниток»",
+    "text": "Передали підрозділам 75 надійних систем скиду, а також 30 систем «Нитка», які допомагають знешкоджувати ворожі дрони. Дякуємо всім, хто допомагає деталями, навчанням і донатами, — завдяки вам ми встигаємо виготовити все це обладнання.",
+    "source_url": "https://www.instagram.com/p/DagBWOJisY7/",
+    "platform": "instagram",
+    "image": "img/news/dragonlab-instagram-2026-07-07-1.webp"
+  },
+  {
     "id": "2026-06-16-minidron",
     "date": "2026-06-16",
     "title": "Мінікопія FPV-дрона — сувенір для донорів",
     "text": "Наш 12-річний учасник сам змоделював і надрукував на 3D-принтері зменшену копію 8-дюймового FPV-дрона з точними пропорціями. Такі сувеніри ми даруємо найщедрішим донорам. Пишіть нам, якщо хочете отримати свій.",
     "source_url": "https://www.instagram.com/reel/DZqQztoIRtY/",
     "platform": "instagram",
-    "image": null
+    "image": "img/news/dragonlab-instagram-2026-06-16-cover.webp"
+  },
+  {
+    "id": "2026-06-04-50-fpv",
+    "date": "2026-06-04",
+    "title": "Ще 50 FPV-дронів для батальйону безпілотних систем",
+    "text": "Нова партія з 50 FPV-дронів прибула до батальйону безпілотних систем 77-ї бригади. Частину дронів цієї партії вдалося виготовити завдяки донатам наших друзів і з-за кордону. Дякуємо всім, хто підтримує, — працюємо далі.",
+    "source_url": "https://www.instagram.com/reel/DZKW6GMq_3Z/",
+    "platform": "instagram",
+    "image": "img/news/dragonlab-instagram-2026-06-04-cover.webp"
+  },
+  {
+    "id": "2026-06-01-killhauz",
+    "date": "2026-06-01",
+    "title": "Разом із підлітками — на показі фільму «Кіллхауз»",
+    "text": "Підлітки з DragonLab разом із командою подивилися фільм «Кіллхауз». Продовжуємо просвітницьку роботу: знайомимо молодь із сучасними реаліями війни та роботою наших захисників.",
+    "source_url": "https://www.instagram.com/p/DZDqERZqoDy/",
+    "platform": "instagram",
+    "image": "img/news/dragonlab-instagram-2026-06-01-1.webp"
   },
   {
     "id": "2026-05-13-yarmarok",
@@ -97,6 +133,15 @@
     "source_url": "https://www.instagram.com/reel/DYR7KVdqtTy/",
     "platform": "instagram",
     "image": null
+  },
+  {
+    "id": "2026-05-03-kids-oblit",
+    "date": "2026-05-03",
+    "title": "Діти допомагають з обльотом дронів",
+    "text": "Діти з DragonLab долучилися до підготовки нової партії FPV-дронів — допомагають з обльотом перед відправкою. Кожен дрон перед передачею військовим ми обов'язково облітуємо й тестуємо.",
+    "source_url": "https://www.instagram.com/reel/DX4eLQXKWPJ/",
+    "platform": "instagram",
+    "image": "img/news/dragonlab-instagram-2026-05-03-cover.webp"
   },
   {
     "id": "2026-04-20-kids",
@@ -159,7 +204,7 @@
     "text": "На свято Миколая до наших юних волонтерів завітали представники старостату: подякували дітям за працю й підтримку ЗСУ та вручили подарунки. Після привітань малеча разом смакувала піцу. А ще старостат передав 15 000 грн на комплектуючі, зібрані на благодійному вечорі.",
     "source_url": "https://www.instagram.com/p/DR-uZqLin4b/",
     "platform": "instagram",
-    "image": null
+    "image": "img/news/dragonlab-instagram-2025-12-07-1.webp"
   },
   {
     "id": "2025-11-29-pobazhannia",
@@ -168,7 +213,7 @@
     "text": "Ще 10 наших FPV-літаків вирушили до підрозділу на сході. Кожен донат — це ще один удар по окупанту. А твоє персональне побажання ворогу ми напишемо прямо на крилі.",
     "source_url": "https://www.instagram.com/reel/DRo5-BtiBL-/",
     "platform": "instagram",
-    "image": null
+    "image": "img/news/dragonlab-instagram-2025-11-29-cover.webp"
   },
   {
     "id": "2025-10-26-litaky",
@@ -204,7 +249,7 @@
     "text": "До нас у гості приїхали пілоти 77-ї бригади, і разом ми випробували наш експериментальний двомоторний FPV-літак. Результат перевершив усі очікування. Щоб продовжувати розробку, нам дуже потрібна ваша підтримка.",
     "source_url": "https://www.instagram.com/p/DMXbSbPKASu/",
     "platform": "instagram",
-    "image": null
+    "image": "img/news/dragonlab-instagram-2025-07-21-1.webp"
   },
   {
     "id": "2025-07-08-poizdka",
@@ -222,7 +267,7 @@
     "text": "Разом із юною командою DragonLab Kids ми влаштували справжнє дрон-шоу для пластового табору. Розповідали, демонстрували й літали FPV-дронами — дітям було дуже цікаво. Любимо ділитися натхненням і технологіями з тими, хто творить майбутнє.",
     "source_url": "https://www.instagram.com/p/DLO1KwgqiHI/",
     "platform": "instagram",
-    "image": null
+    "image": "img/news/dragonlab-instagram-2025-06-23-1.webp"
   },
   {
     "id": "2025-04-29-kvitnevyi-zbir",
