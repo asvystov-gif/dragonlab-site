@@ -109,6 +109,7 @@ function Help() {
         <div className="cards">
           {content.help.map((h) => (
             <article key={h.title} className="card">
+              {h.image && <img className="card__img" src={img(h.image)} alt={h.alt || h.title} loading="lazy" />}
               <h3>{h.title}</h3>
               <p>{h.text}</p>
             </article>
