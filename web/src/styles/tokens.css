@@ -1,0 +1,25 @@
+/* Design tokens — owned by the `designer` agent. Values approximated from the Figma mockup; verify. */
+:root {
+  --color-ink: #03191b;        /* dark sections */
+  --color-accent: #1f5650;     /* teal: buttons, bands, footer */
+  --color-accent-hover: #2a7068;
+  --color-paper: #ffffff;
+  --color-text: #0e1a1b;
+  --color-text-inverse: #f2f5f4;
+  --color-muted: #5b6b6a;
+
+  --font-sans: 'Manrope', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fs-h1: clamp(2rem, 4vw, 3.25rem);
+  --fs-h2: clamp(1.5rem, 3vw, 2.25rem);
+  --fs-body: 1rem;
+  --fs-small: 0.875rem;
+
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2.5rem;
+  --space-5: 4rem;
+
+  --radius: 4px;
+  --container: 1200px;
+}
