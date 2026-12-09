@@ -16,7 +16,7 @@ concurrency:
 
 env:
   # Change to "/" once the custom domain www.dragonlab.org.ua is connected.
-  BASE_PATH: /dragonlab-site/
+  BASE_PATH: /
 
 jobs:
   build:
