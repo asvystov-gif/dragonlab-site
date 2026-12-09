@@ -9,6 +9,7 @@ const NAV = [
   ['#help', 'Майстерня'],
   ['#news', 'Новини'],
   ['#results', 'Результати'],
+  ['#partners', 'Партнери'],
   ['#faq', 'Питання'],
 ]
 
@@ -183,6 +184,25 @@ function Results() {
   )
 }
 
+function Partners() {
+  return (
+    <section className="section section--dark" id="partners">
+      <div className="container">
+        <h2>Партнери</h2>
+        <div className="cards">
+          {content.partners.map((p) => (
+            <a key={p.url} className="card partner" href={p.url} target="_blank" rel="noopener">
+              <h3>{p.name}</h3>
+              <p>{p.text}</p>
+              <span className="partner__link">{p.platform} ↗</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
 function Faq() {
   return (
     <section className="section" id="faq">
@@ -227,6 +247,7 @@ export default function App() {
         <Help />
         <News />
         <Results />
+        <Partners />
         <Faq />
       </main>
       <Footer />

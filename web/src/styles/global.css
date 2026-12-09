@@ -66,3 +66,9 @@ summary { cursor: pointer; font-weight: 600; }
 .donate { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; margin-top: var(--space-2); }
 .donate__qr { border: 1px solid #d5dcdb; border-radius: var(--radius); padding: 6px; background: #fff; }
 .donate__hint { font-size: var(--fs-small); color: var(--color-muted); }
+
+/* Partners */
+.partner { text-decoration: none; display: flex; flex-direction: column; gap: var(--space-1); transition: background .2s; }
+.partner:hover, .partner:focus-visible { background: var(--color-accent-hover); }
+.partner p { margin: 0; }
+.partner__link { margin-top: auto; font-size: var(--fs-small); text-decoration: underline; }
