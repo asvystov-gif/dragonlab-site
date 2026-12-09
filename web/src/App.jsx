@@ -14,13 +14,30 @@ const NAV = [
 ]
 
 function Header() {
+  const [open, setOpen] = useState(false)
+  const close = () => setOpen(false)
   return (
-    <header className="header">
+    <header className={`header${open ? ' header--open' : ''}`}>
       <div className="container header__inner">
-        <a href="#top" className="logo">DragonLab TEAM</a>
-        <nav className="nav" aria-label="Головне меню">
-          {NAV.map(([href, label]) => <a key={href} href={href}>{label}</a>)}
-          <a href="#contact" className="btn btn--outline">Зв'язатися</a>
+        <a href="#top" className="logo" onClick={close}>
+          <img className="logo__img" src={img('site/logo-white.png')} alt="" width="30" height="34" />
+          <span>DragonLab <span className="logo__team">TEAM</span></span>
+        </a>
+        <button
+          type="button"
+          className="nav-toggle"
+          aria-expanded={open}
+          aria-controls="main-nav"
+          aria-label={open ? 'Закрити меню' : 'Відкрити меню'}
+          onClick={() => setOpen(!open)}
+        >
+          <span className="nav-toggle__bar" />
+          <span className="nav-toggle__bar" />
+          <span className="nav-toggle__bar" />
+        </button>
+        <nav className="nav" id="main-nav" aria-label="Головне меню">
+          {NAV.map(([href, label]) => <a key={href} href={href} onClick={close}>{label}</a>)}
+          <a href="#contact" className="btn btn--outline" onClick={close}>Зв'язатися</a>
         </nav>
       </div>
     </header>

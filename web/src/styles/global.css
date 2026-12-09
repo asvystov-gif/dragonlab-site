@@ -17,9 +17,25 @@ h1, h2, h3 { line-height: 1.15; margin: 0 0 var(--space-2); }
 /* Header */
 .header { position: sticky; top: 0; z-index: 10; background: var(--color-ink); color: var(--color-text-inverse); }
 .header__inner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding-block: var(--space-2); }
-.logo { font-weight: 800; letter-spacing: 0.02em; text-decoration: none; }
+.logo { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 800; letter-spacing: 0.02em; text-decoration: none; font-size: 1.1rem; }
+.logo__img { height: 34px; width: auto; display: block; }
+.logo__team { color: var(--color-accent-hover); }
+.nav-toggle { display: none; }
 .nav { display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center; }
 .nav a { text-decoration: none; font-size: var(--fs-small); }
+
+@media (max-width: 860px) {
+  .header__inner { flex-wrap: wrap; padding-block: 0.6rem; }
+  .nav-toggle { display: inline-flex; flex-direction: column; justify-content: center; gap: 5px; width: 44px; height: 44px; padding: 10px; background: transparent; border: 1px solid rgba(255,255,255,.35); border-radius: var(--radius); cursor: pointer; }
+  .nav-toggle__bar { display: block; height: 2px; width: 100%; background: currentColor; border-radius: 2px; transition: transform .2s, opacity .2s; }
+  .header--open .nav-toggle__bar:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  .header--open .nav-toggle__bar:nth-child(2) { opacity: 0; }
+  .header--open .nav-toggle__bar:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+  .nav { display: none; width: 100%; flex-direction: column; align-items: stretch; gap: 0; padding-block: var(--space-1) var(--space-2); }
+  .header--open .nav { display: flex; }
+  .nav a { font-size: 1rem; padding: 0.75rem 0.25rem; border-top: 1px solid rgba(255,255,255,.1); }
+  .nav .btn { margin-top: var(--space-2); text-align: center; border-top: 1px solid currentColor; }
+}
 
 /* Hero */
 .hero { background: #000; color: #fff; text-align: center; padding-block: var(--space-5); }
