@@ -2,6 +2,7 @@
 
 Usage:
   python scripts/cover_faces.py media/originals/photo.jpg --box 410,120,90,110 --box 820,140,85,100
+  python scripts/cover_faces.py media/originals/photo.jpg --blur 60,450,90,40   # blur a name tape
   python scripts/cover_faces.py media/originals/photo.jpg --grid      # writes a preview with a 100px grid to find coordinates
 
 Each --box is x,y,w,h in pixels of the ORIGINAL image (the face area). The emoji is drawn
@@ -11,7 +12,7 @@ the input (use it as the image for the site). The original file is not modified.
 import argparse
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 SCALE = 1.35  # emoji diameter relative to the larger side of the face box
 
@@ -33,8 +34,11 @@ def smiley(d: int) -> Image.Image:
     return im.resize((d, d), Image.LANCZOS)
 
 
-def cover(src: Path, boxes: list[tuple[int, int, int, int]]) -> Path:
+def cover(src: Path, boxes: list[tuple[int, int, int, int]], blurs: list[tuple[int, int, int, int]] = ()) -> Path:
     im = ImageOps.exif_transpose(Image.open(src)).convert("RGB")
+    for x, y, w, h in blurs:  # e.g. name tapes / call signs
+        region = im.crop((x, y, x + w, y + h)).filter(ImageFilter.GaussianBlur(max(6, min(w, h) // 3)))
+        im.paste(region, (x, y))
     for x, y, w, h in boxes:
         d = int(max(w, h) * SCALE)
         cx, cy = x + w // 2, y + h // 2
@@ -68,12 +72,13 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("image", type=Path)
     p.add_argument("--box", type=parse_box, action="append", default=[], help="x,y,w,h of a face")
+    p.add_argument("--blur", type=parse_box, action="append", default=[], help="x,y,w,h area to blur (name tapes)")
     p.add_argument("--grid", action="store_true", help="write a coordinate-grid preview instead")
     a = p.parse_args()
     if a.grid:
         print(grid(a.image))
-    elif a.box:
-        print(cover(a.image, a.box))
+    elif a.box or a.blur:
+        print(cover(a.image, a.box, a.blur))
     else:
         p.error("give --box at least once, or --grid")
 
