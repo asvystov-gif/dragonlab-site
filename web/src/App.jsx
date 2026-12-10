@@ -37,7 +37,7 @@ function Header() {
         </button>
         <nav className="nav" id="main-nav" aria-label="Головне меню">
           {NAV.map(([href, label]) => <a key={href} href={href} onClick={close}>{label}</a>)}
-          <a href="#contact" className="btn btn--outline" onClick={close}>Зв'язатися</a>
+          <a href="#contact" className="btn btn--outline" onClick={close} data-umami-event="contact-header">Зв'язатися</a>
         </nav>
       </div>
     </header>
@@ -60,7 +60,7 @@ function Hero() {
       <div className="container hero__content">
         <h1>FPV-дрони для захисників України</h1>
         <p>З перших днів повномасштабного вторгнення волонтерська команда DragonLab допомагає ЗСУ: виготовляє, ретельно тестує і безкоштовно передає дрони на фронт.</p>
-        <a href="#support" className="btn">Підтримати</a>
+        <a href="#support" className="btn" data-umami-event="support-hero">Підтримати</a>
       </div>
     </section>
   )
@@ -127,9 +127,9 @@ function Support() {
               {qrImage && <img className="donate__qr" src={img(qrImage)} alt="QR-код банки DragonLab на monobank" width="160" height="160" />}
               <div className="donate__body">
                 <p className="donate__jar"><strong>{jarName}</strong><br />
-                  <a href={monobankUrl} target="_blank" rel="noopener">{monobankUrl.replace('https://', '')}</a></p>
+                  <a href={monobankUrl} target="_blank" rel="noopener" data-umami-event="donate-link">{monobankUrl.replace('https://', '')}</a></p>
                 <p className="donate__hint">Відскануйте QR-код камерою телефона або натисніть кнопку — можна задонатити з будь-якої картки, не лише monobank.</p>
-                <a className="btn donate__btn" href={monobankUrl} target="_blank" rel="noopener">Задонатити</a>
+                <a className="btn donate__btn" href={monobankUrl} target="_blank" rel="noopener" data-umami-event="donate-button">Задонатити</a>
               </div>
             </div>
           </div>
@@ -189,7 +189,7 @@ function NewsCard({ item }) {
           <button type="button" className="link-btn" onClick={() => setOpen(!open)}>
             {open ? 'Згорнути' : 'Розгорнути'}
           </button>
-          <a href={item.source_url} target="_blank" rel="noopener">
+          <a href={item.source_url} target="_blank" rel="noopener" data-umami-event="news-source" data-umami-event-id={item.id}>
             {item.platform === 'facebook' ? 'Facebook' : 'Instagram'} ↗
           </a>
         </div>
@@ -213,7 +213,7 @@ function News() {
         {count < news.length && (
           <p><button type="button" className="btn btn--outline" onClick={() => setCount(count + 8)}>Показати ще</button></p>
         )}
-        <p>Більше — в нашому <a href={content.social.instagram}>Instagram</a>.</p>
+        <p>Більше — в нашому <a href={content.social.instagram} data-umami-event="social-instagram">Instagram</a>.</p>
       </div>
     </section>
   )
@@ -233,6 +233,7 @@ function Results() {
           muted
           playsInline
           preload="none"
+          onPlay={() => window.umami?.track('results-video-play')}
         />
       </div>
     </section>
@@ -246,7 +247,7 @@ function Partners() {
         <h2>Партнери</h2>
         <div className="cards">
           {content.partners.map((p) => (
-            <a key={p.url} className="card partner" href={p.url} target="_blank" rel="noopener">
+            <a key={p.url} className="card partner" href={p.url} target="_blank" rel="noopener" data-umami-event="partner" data-umami-event-name={p.name}>
               <h3>{p.name}</h3>
               <p>{p.text}</p>
               <span className="partner__link">{p.platform} ↗</span>
@@ -281,9 +282,9 @@ function Footer() {
       <div className="container footer__inner">
         <span>© {new Date().getFullYear()} DragonLab. Усі права захищено.</span>
         <span>
-          <a href={instagram}>Instagram</a>
-          {facebook && <> · <a href={facebook}>Facebook</a></>}
-          {email && <> · <a href={`mailto:${email}`}>{email}</a></>}
+          <a href={instagram} data-umami-event="social-instagram">Instagram</a>
+          {facebook && <> · <a href={facebook} data-umami-event="social-facebook">Facebook</a></>}
+          {email && <> · <a href={`mailto:${email}`} data-umami-event="email">{email}</a></>}
         </span>
       </div>
     </footer>
