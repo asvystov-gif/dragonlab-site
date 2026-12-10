@@ -1,0 +1,147 @@
+{
+  "stats": [
+    {
+      "value": "1000+",
+      "label": "FPV-Drohnen bisher an das Militär übergeben"
+    },
+    {
+      "value": "40+",
+      "label": "FPV-Flugzeuge gebaut und übergeben"
+    },
+    {
+      "value": "270+",
+      "label": "Abwurfsysteme im Jahr 2026"
+    }
+  ],
+  "goals": [
+    "die Streitkräfte der Ukraine mit modernen, hochwertigen Drohnen auszustatten",
+    "die patriotische Erziehung junger Menschen zu fördern",
+    "die ehrenamtliche FPV-Produktion in der ganzen Ukraine voranzubringen"
+  ],
+  "help": [
+    {
+      "title": "Werkstatt",
+      "text": "Unsere eigene Werkstatt in der Region Lwiw: FPV-Drohnen (auch mit Glasfaser bis 20 km), FPV-Flugzeuge, Bomber, Abwurfsysteme und das System „Nytka“. Bauteile drucken wir selbst im 3D-Drucker – allein im Oktober 2026 waren es 1.300 Halterungen für Abwurfsysteme.",
+      "image": "site/workshop.webp",
+      "alt": "Eine Serie FPV-Drohnen auf einem Tisch in der Werkstatt"
+    },
+    {
+      "title": "Tests",
+      "text": "Jede Drohne ohne Ausnahme wird im Gelände eingeflogen: Wir prüfen Steuerung, Funkverbindung und Video auf 2 km, den Flug mit 1,5 kg Last und die Zündplatine. So fallen fehlerhafte Teile schon in der Werkstatt auf – und die Drohne versagt nicht im Einsatz.",
+      "image": "site/testing.webp",
+      "alt": "Messungen an einem Versuchsflugzeug im Gelände"
+    },
+    {
+      "title": "Hilfe für die Armee",
+      "text": "Drohnen, Flugzeuge und Abwurfsysteme sind der Großteil unserer Arbeit, doch wir erfüllen auch andere Anfragen von Einheiten: Allein 2026 haben wir mindestens 17 Laptops, 26 Monitore, 8 Tablets, „Tschujka“-Drohnendetektoren und Powerstations übergeben, dazu Ausrüstung für Ausbildungszentren, Reifen, Generatoren und Akkus für Funkgeräte.",
+      "image": "site/other-help.webp",
+      "alt": "Ausrüstung für Einheiten: Monitore, Laptops, Drohnendetektoren, Powerstations, Reifen"
+    },
+    {
+      "title": "DragonLab Kids",
+      "text": "Kinder und Jugendliche testen mit uns Zündplatinen, helfen bei Testflügen und konstruieren Bauteile. Wir zeigen unsere Arbeit in Schulen und auf Basaren und bringen Kindern das Fliegen am Simulator bei.",
+      "image": "site/kids.webp",
+      "alt": "Kinder helfen in der Werkstatt von DragonLab"
+    },
+    {
+      "title": "Schulungen",
+      "text": "Wir bieten Workshops zum Bau von FPV-Drohnen in unserer Werkstatt und für Studierende verschiedener Bildungseinrichtungen an und helfen anderen Freiwilligenteams, eine eigene Produktion aufzubauen.",
+      "image": "site/education.webp",
+      "alt": "Workshop zum Bau von FPV-Drohnen für Studierende"
+    }
+  ],
+  "faq": [
+    {
+      "q": "Welche Drohnen bauen wir?",
+      "a": "FPV-Drohnen mit 8–13\" (auch mit Glasfaser bis 20 km), FPV-Kamikaze-Flugzeuge, FPV-Bomber, Abwurfsysteme (u. a. für die Mavic Matrice 4T) und das System „Nytka“, das sich in den Propellern feindlicher Drohnen verfängt."
+    },
+    {
+      "q": "Wie ist DragonLab entstanden?",
+      "a": "Seit den ersten Tagen der großangelegten Invasion haben wir Anfragen des Militärs erfüllt, dann Bauteile im 3D-Druck gefertigt und im Juli 2023 mit dem Bau von FPV-Drohnen begonnen. Die erste Serie ging Ende 2023 an die Front."
+    },
+    {
+      "q": "Wer sind unsere Partner?",
+      "a": "Wir arbeiten mit der Freiwilligen 3D-Druck-Werkstatt und der Galizischen Gilde für unbemannte Luftfahrt zusammen. Hauptempfänger unserer Hilfe ist das Bataillon für unbemannte Systeme der 77. Brigade. Unterstützt werden wir von privaten Spendern in der Ukraine und im Ausland, von Gemeinden, Schulen und Pfarreien."
+    },
+    {
+      "q": "Wie wirken Kinder im Drohnenkrieg mit?",
+      "a": "Kinder helfen beim Spendensammeln, beim Zusammenstellen der Bauteile, beim Montieren der Rahmen und beim Aufspielen der Firmware – manche löten schon und bauen ganze Drohnen selbst zusammen."
+    },
+    {
+      "q": "Wofür wird das Geld verwendet?",
+      "a": "Für Bauteile: Elektronik, Akkus, Kunststoff für den 3D-Druck. Alles bauen und übergeben wir gemäß den Anfragen und dem Bedarf des Militärs – ohne jeglichen kommerziellen Nutzen."
+    }
+  ],
+  "donate": {
+    "monobankUrl": "https://send.monobank.ua/jar/3DWgdJyh46",
+    "qrImage": "site/monobank-qr.png",
+    "jarName": "DragonLab-Spendenglas bei monobank – jede Karte möglich",
+    "uses": [
+      {
+        "title": "Bauteile für FPV-Drohnen",
+        "text": "Elektronik, Motoren, Akkus, Kunststoff für den 3D-Druck."
+      },
+      {
+        "title": "FPV-Flugzeuge",
+        "text": "Material und Elektronik für FPV-Kamikaze-Flugzeuge."
+      },
+      {
+        "title": "Abwurfsysteme",
+        "text": "Teile und Mechanik für Bomber und Abwurfsysteme."
+      },
+      {
+        "title": "Dringende Anfragen des Militärs",
+        "text": "Drohnendetektoren, Reifen, mobile Powerstations und alles, was Einheiten dringend brauchen."
+      }
+    ],
+    "collage": [
+      {
+        "image": "site/support-team-plane.webp",
+        "alt": "Das DragonLab-Team mit seinem ersten großen FPV-Flugzeug in der Werkstatt"
+      },
+      {
+        "image": "site/support-drones.webp",
+        "alt": "Reihen fertiger FPV-Drohnen von DragonLab, bereit zur Übergabe"
+      },
+      {
+        "image": "site/planes.webp",
+        "alt": "FPV-Flugzeuge von DragonLab vor dem Testflug"
+      },
+      {
+        "image": "site/support-workshop.webp",
+        "alt": "Freiwillige von DragonLab bauen Flugzeuge in der Werkstatt"
+      },
+      {
+        "image": "news/phone-2025-07-02-drones.webp",
+        "alt": "Eine verpackte Serie FPV-Drohnen von DragonLab, bereit zum Versand"
+      }
+    ],
+    "paypal": {
+      "e": "bW9jLmxpYW1nQHZvdHN5dnNh",
+      "title": "Spenden per PayPal",
+      "hint": "Kopieren Sie unsere PayPal-E-Mail-Adresse und fügen Sie sie in PayPal als Empfänger ein. Der Button rechts kopiert sie und öffnet PayPal gleichzeitig.",
+      "copy": "PayPal-E-Mail kopieren",
+      "copied": "Kopiert ✓",
+      "button": "PayPal öffnen"
+    }
+  },
+  "social": {
+    "instagram": "https://www.instagram.com/dragonlabteam/",
+    "facebook": "",
+    "email": ""
+  },
+  "partners": [
+    {
+      "name": "Freiwillige 3D-Druck-Werkstatt",
+      "text": "Sie drucken Bauteile für Drohnen und für den sonstigen Bedarf der Armee.",
+      "url": "https://www.instagram.com/volunteerworkshop/",
+      "platform": "Instagram"
+    },
+    {
+      "name": "Galizische Gilde für unbemannte Luftfahrt",
+      "text": "Ein Zusammenschluss von Freiwilligen und Werkstätten, die unbemannte Luftfahrt für die Streitkräfte der Ukraine entwickeln.",
+      "url": "https://www.facebook.com/fvpguild/",
+      "platform": "Facebook"
+    }
+  ]
+}

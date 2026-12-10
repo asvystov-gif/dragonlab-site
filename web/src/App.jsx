@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import news from './content/news.json'
 import {
   LANGS,
@@ -25,6 +25,7 @@ const NAV = [
   ['#faq', 'navFaq'],
 ]
 
+// Mobile (inside the burger menu): all codes in one row, UA · EN · PL · DE · GA.
 function LangSwitch() {
   const { lang, setLang, t } = useLang()
   return (
@@ -46,6 +47,58 @@ function LangSwitch() {
           </button>
         </Fragment>
       ))}
+    </div>
+  )
+}
+
+// Desktop: a compact dropdown (five codes inline would make the nav wrap at 861–1280px).
+function LangMenu() {
+  const { lang, setLang, t } = useLang()
+  const [open, setOpen] = useState(false)
+  const ref = useRef(null)
+  useEffect(() => {
+    if (!open) return undefined
+    // pointerdown, not click: the click that opened the menu must not close it again
+    const onPointer = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false) }
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('pointerdown', onPointer)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onPointer)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+  return (
+    <div className="lang-menu" ref={ref}>
+      <button
+        type="button"
+        className="lang-menu__toggle"
+        aria-expanded={open}
+        aria-controls="lang-menu-list"
+        aria-label={`${t.langSwitch}: ${LANG_NAMES[lang]}`}
+        onClick={() => setOpen(!open)}
+      >
+        {LANG_LABELS[lang]}<span className="lang-menu__caret" aria-hidden="true">▾</span>
+      </button>
+      {open && (
+        <ul className="lang-menu__list" id="lang-menu-list">
+          {LANGS.map((code) => (
+            <li key={code}>
+              <button
+                type="button"
+                className={`lang-menu__item${code === lang ? ' lang-menu__item--active' : ''}`}
+                aria-current={code === lang ? 'true' : undefined}
+                lang={code}
+                onClick={() => { setLang(code); setOpen(false) }}
+                data-umami-event="lang-switch"
+                data-umami-event-lang={code}
+              >
+                <span className="lang-menu__code">{LANG_LABELS[code]}</span> {LANG_NAMES[code]}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }
@@ -77,6 +130,7 @@ function Header() {
           {NAV.map(([href, key]) => <a key={href} href={href} onClick={close}>{t[key]}</a>)}
           <a href="#contact" className="btn btn--outline" onClick={close} data-umami-event="contact-header">{t.contact}</a>
           <LangSwitch />
+          <LangMenu />
         </nav>
       </div>
     </header>

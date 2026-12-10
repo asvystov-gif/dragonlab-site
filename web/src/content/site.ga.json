@@ -1,0 +1,147 @@
+{
+  "stats": [
+    {
+      "value": "1000+",
+      "label": "drón FPV tugtha don arm go dtí seo"
+    },
+    {
+      "value": "40+",
+      "label": "eitleán FPV tógtha agus seachadta"
+    },
+    {
+      "value": "270+",
+      "label": "córas scaoilte sa bhliain 2026"
+    }
+  ],
+  "goals": [
+    "Fórsaí Armtha na hÚcráine a fheistiú le dróin nua-aimseartha ar ardchaighdeán",
+    "tacú le hoideachas tírghrách na hóige",
+    "gluaiseacht dheonach táirgthe FPV a fhorbairt ar fud na hÚcráine"
+  ],
+  "help": [
+    {
+      "title": "Ceardlann",
+      "text": "Ár gceardlann féin i réigiún Lviv: dróin FPV (lena n-áirítear dróin shnáthoptacha a shroicheann suas le 20 km), eitleáin FPV, buamadóirí, córais scaoilte agus an córas “Nytka”. Priontálaimid páirteanna ar phrintéirí 3D freisin — i mí Dheireadh Fómhair 2026 amháin, 1,300 lúibín do chórais scaoilte.",
+      "image": "site/workshop.webp",
+      "alt": "Baisc de dhróin FPV ar bhord sa cheardlann"
+    },
+    {
+      "title": "Tástáil",
+      "text": "Cuirimid gach aon drón faoi thástáil eitilte sa ghort: seiceálaimid an stiúradh, an nasc raidió agus an físeán ag 2 km, eitilt le hualach 1.5 kg agus an clár adhainte. Aimsíonn na tástálacha páirteanna lochtacha sa cheardlann féin, ionas nach dteipfidh ar an drón ar mhisean comhraic.",
+      "image": "site/testing.webp",
+      "alt": "Tomhais ar eitleán turgnamhach sa ghort"
+    },
+    {
+      "title": "Cúnamh don arm",
+      "text": "Is iad dróin, eitleáin agus córais scaoilte croílár ár gcuid oibre, ach freastalaímid ar iarratais eile ó aonaid freisin: sa bhliain 2026 amháin thugamar ar a laghad 17 ríomhaire glúine, 26 monatóir, 8 dtáibléad, brathadóirí drón “Chuika” agus trealamh luchtaithe, chomh maith le trealamh d’ionaid oiliúna, boinn, gineadóirí agus cadhnraí do raidiónna.",
+      "image": "site/other-help.webp",
+      "alt": "Trealamh d’aonaid: monatóirí, ríomhairí glúine, brathadóirí drón, trealamh luchtaithe, boinn"
+    },
+    {
+      "title": "DragonLab Kids",
+      "text": "Tástálann páistí agus déagóirí cláir adhainte linn, cabhraíonn siad le heitiltí tástála agus dearann siad páirteanna. Déanaimid taispeántais i scoileanna agus ag aontaí, agus múinimid do pháistí conas eitilt ar insamhlóir.",
+      "image": "site/kids.webp",
+      "alt": "Páistí ag cabhrú i gceardlann DragonLab"
+    },
+    {
+      "title": "Oiliúint",
+      "text": "Reáchtálaimid ceardlanna ar chóimeáil dróin FPV inár gceardlann féin agus do mhic léinn ó institiúidí oideachais éagsúla, agus cabhraímid le foirne deonacha eile a dtáirgeadh féin a bhunú.",
+      "image": "site/education.webp",
+      "alt": "Ceardlann ar chóimeáil dróin FPV do mhic léinn"
+    }
+  ],
+  "faq": [
+    {
+      "q": "Cad iad na dróin a thógaimid?",
+      "a": "Dróin FPV 8–13\" (lena n-áirítear dróin shnáthoptacha a shroicheann suas le 20 km), eitleáin kamikaze FPV, buamadóirí FPV, córais scaoilte (lena n-áirítear córais don Mavic Matrice 4T) agus an córas “Nytka”, a théann in achrann i liáin na ndrón namhaid."
+    },
+    {
+      "q": "Conas a thosaigh DragonLab?",
+      "a": "Ó na chéad laethanta den ionradh lánscála, d’fhreastalaíomar ar iarratais ón arm, ansin thosaíomar ag priontáil páirteanna 3D, agus i mí Iúil 2023 thosaíomar ag tógáil drón FPV. Chuaigh an chéad bhaisc go dtí an líne thosaigh ag deireadh 2023."
+    },
+    {
+      "q": "Cé hiad ár gcomhpháirtithe?",
+      "a": "Oibrímid i gcomhar leis an gCeardlann Dheonach Priontála 3D agus le Gild Ghailíseach na hEitlíochta gan Fhoireann. Is é cathlán na gcóras gan fhoireann den 77ú Briogáid príomhfhaighteoir ár gcabhrach. Tacaíonn deontóirí príobháideacha san Úcráin agus thar lear linn, chomh maith le pobail áitiúla, scoileanna agus paróistí."
+    },
+    {
+      "q": "Conas a ghlacann páistí páirt i gcogadh na ndrón?",
+      "a": "Cabhraíonn páistí le bailiú airgid, le páirteanna a shórtáil, le frámaí a chóimeáil agus le bogearraí a lódáil. Tá cuid acu ag sádráil cheana féin, agus tógann siad dróin iomlána fiú."
+    },
+    {
+      "q": "Cá dtéann an t-airgead?",
+      "a": "Ar pháirteanna: leictreonaic, cadhnraí, plaisteach don phriontáil 3D. Tógaimid agus tugaimid gach rud de réir iarratas agus riachtanas an airm — gan aon tairbhe tráchtála dúinn féin."
+    }
+  ],
+  "donate": {
+    "monobankUrl": "https://send.monobank.ua/jar/3DWgdJyh46",
+    "qrImage": "site/monobank-qr.png",
+    "jarName": "Próca DragonLab ar monobank — glacann sé le haon chárta",
+    "uses": [
+      {
+        "title": "Páirteanna do dhróin FPV",
+        "text": "Leictreonaic, mótair, cadhnraí, plaisteach don phriontáil 3D."
+      },
+      {
+        "title": "Eitleáin FPV",
+        "text": "Ábhair agus leictreonaic d’eitleáin kamikaze FPV."
+      },
+      {
+        "title": "Córais scaoilte",
+        "text": "Páirteanna agus meicnic do bhuamadóirí agus do chórais scaoilte."
+      },
+      {
+        "title": "Iarratais phráinneacha ón arm",
+        "text": "Brathadóirí drón, boinn, foinsí cumhachta iniompartha agus aon rud eile a theastaíonn go práinneach ó aonaid."
+      }
+    ],
+    "collage": [
+      {
+        "image": "site/support-team-plane.webp",
+        "alt": "Foireann DragonLab lena gcéad eitleán mór FPV sa cheardlann"
+      },
+      {
+        "image": "site/support-drones.webp",
+        "alt": "Sraitheanna de dhróin FPV DragonLab, réidh le seachadadh"
+      },
+      {
+        "image": "site/planes.webp",
+        "alt": "Eitleáin FPV DragonLab roimh eitilt tástála"
+      },
+      {
+        "image": "site/support-workshop.webp",
+        "alt": "Oibrithe deonacha DragonLab ag cóimeáil eitleán sa cheardlann"
+      },
+      {
+        "image": "news/phone-2025-07-02-drones.webp",
+        "alt": "Baisc de dhróin FPV DragonLab i mboscaí, réidh le seoladh"
+      }
+    ],
+    "paypal": {
+      "e": "bW9jLmxpYW1nQHZvdHN5dnNh",
+      "title": "Tabhair síntiús trí PayPal",
+      "hint": "Cóipeáil ár seoladh ríomhphoist PayPal agus greamaigh é mar fhaighteoir ar PayPal. Cóipeálann an cnaipe ar dheis é agus osclaíonn sé PayPal ag an am céanna.",
+      "copy": "Cóipeáil ríomhphost PayPal",
+      "copied": "Cóipeáilte ✓",
+      "button": "Oscail PayPal"
+    }
+  },
+  "social": {
+    "instagram": "https://www.instagram.com/dragonlabteam/",
+    "facebook": "",
+    "email": ""
+  },
+  "partners": [
+    {
+      "name": "Ceardlann Dheonach Priontála 3D",
+      "text": "Priontálann siad páirteanna do dhróin agus do riachtanais eile an airm.",
+      "url": "https://www.instagram.com/volunteerworkshop/",
+      "platform": "Instagram"
+    },
+    {
+      "name": "Gild Ghailíseach na hEitlíochta gan Fhoireann",
+      "text": "Cumann d’oibrithe deonacha agus de cheardlanna a fhorbraíonn eitlíocht gan fhoireann d’Fhórsaí Armtha na hÚcráine.",
+      "url": "https://www.facebook.com/fvpguild/",
+      "platform": "Facebook"
+    }
+  ]
+}

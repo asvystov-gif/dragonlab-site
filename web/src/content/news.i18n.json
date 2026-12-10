@@ -7,6 +7,14 @@
     "pl": {
       "title": "Grudniowa zbiórka: baterie do gotowych dronów",
       "text": "Im dalej leci dron FPV, tym większe wymagania stawia akumulatorom — a dobre baterie zdrożały ostatnio niemal dwukrotnie. Dlatego grudniową zbiórkę przeznaczamy przede wszystkim na baterie do już zbudowanych dronów, które czekają na skompletowanie. Każda wpłata pomaga szybciej wysłać je obrońcom."
+    },
+    "de": {
+      "title": "Dezember-Sammlung: Akkus für fertige Drohnen",
+      "text": "Je weiter eine FPV-Drohne fliegt, desto höher die Anforderungen an ihre Akkus – und gute Akkus sind zuletzt fast doppelt so teuer geworden. Deshalb fließt unsere Dezember-Sammlung vor allem in Akkus für bereits gebaute Drohnen, die auf ihre Fertigstellung warten. Jede Spende hilft, sie schneller zu den Verteidigern zu bringen."
+    },
+    "ga": {
+      "title": "Bailiúchán mhí na Nollag: cadhnraí do dhróin chríochnaithe",
+      "text": "Dá fhaide a eitlíonn drón FPV, is ea is mó an t-éileamh ar a chadhnraí — agus tá praghas na gcadhnraí maithe beagnach dúbailte le déanaí. Dá bhrí sin, rachaidh bailiúchán mhí na Nollag go príomha ar chadhnraí do dhróin atá tógtha cheana agus atá ag fanacht lena gcríochnú. Cabhraíonn gach síntiús linn iad a sheoladh chuig na cosantóirí níos tapúla."
     }
   },
   "2026-11-23-skydy": {
@@ -17,6 +25,14 @@
     "pl": {
       "title": "Kolejne 25 systemów zrzutu jedzie na wschód",
       "text": "Zespół DragonLab przekazał obrońcom kolejne 25 systemów zrzutu i stację ładowania. Od kwietnia 2026 roku zbudowaliśmy już 270 systemów zrzutu — m.in. do Mavic Matrice 4T. Wesprzyj listopadową zbiórkę, aby kolejna partia wyruszyła szybciej."
+    },
+    "de": {
+      "title": "Weitere 25 Abwurfsysteme auf dem Weg nach Osten",
+      "text": "Das DragonLab-Team hat den Verteidigern weitere 25 Abwurfsysteme und eine Powerstation übergeben. Seit April 2026 haben wir bereits 270 Abwurfsysteme gebaut – u. a. für die Mavic Matrice 4T. Unterstützen Sie unsere November-Sammlung, damit die nächste Lieferung schneller losfahren kann."
+    },
+    "ga": {
+      "title": "25 córas scaoilte eile ag dul soir",
+      "text": "Thug foireann DragonLab 25 córas scaoilte eile agus stáisiún luchtaithe do na cosantóirí. Ó mhí Aibreáin 2026 i leith tá 270 córas scaoilte tógtha againn — lena n-áirítear córais don Mavic Matrice 4T. Tacaigh le bailiúchán mhí na Samhna ionas go mbeidh an chéad bhaisc eile ar a bealach níos tapúla."
     }
   },
   "2026-10-23-kronshteiny": {
@@ -27,6 +43,14 @@
     "pl": {
       "title": "1300 części z drukarki 3D",
       "text": "Wydrukowaliśmy 1300 uchwytów do systemów zrzutu i przekazaliśmy je jednej z jednostek. Cała partia pochłonęła ponad 22 kg filamentu PETG i wiele godzin nieprzerwanej pracy drukarek. Filament to materiał eksploatacyjny, więc każda wpłata pomaga nie przerywać druku."
+    },
+    "de": {
+      "title": "1.300 Teile aus dem 3D-Drucker",
+      "text": "Wir haben 1.300 Halterungen für Abwurfsysteme gedruckt und an eine Einheit übergeben. Für die gesamte Serie brauchten wir mehr als 22 kg PETG-Filament und viele Stunden ununterbrochenen Druck. Filament ist Verbrauchsmaterial – jede Spende hilft, dass die Drucker weiterlaufen."
+    },
+    "ga": {
+      "title": "1,300 páirt ó phrintéir 3D",
+      "text": "Phriontálamar 1,300 lúibín do chórais scaoilte agus thugamar d’aonad iad. Úsáideadh níos mó ná 22 kg de phlaisteach PETG agus go leor uaireanta d’obair gan stad ag na printéirí don bhaisc ar fad. Is ábhar inchaite é an plaisteach, mar sin cabhraíonn gach síntiús linn an phriontáil a choinneáil ar siúl."
     }
   },
   "2026-10-18-vyprobuvannia": {
@@ -37,6 +61,14 @@
     "pl": {
       "title": "Testy eksperymentalnych maszyn w terenie",
       "text": "Zanim nowa maszyna trafi do produkcji seryjnej, mierzymy jej parametry w warunkach polowych. Na nagraniu — pomiary na skrzydle naszego eksperymentalnego samolotu. To wideo stało się jednym z najpopularniejszych na naszym profilu."
+    },
+    "de": {
+      "title": "Feldtests experimenteller Fluggeräte",
+      "text": "Bevor ein neues Fluggerät in Serie geht, messen wir seine Eigenschaften unter Feldbedingungen. Im Video: Messungen am Flügel unseres Versuchsflugzeugs. Es wurde zu einem der beliebtesten Videos auf unserer Seite."
+    },
+    "ga": {
+      "title": "Tástálacha páirce ar aerárthaí turgnamhacha",
+      "text": "Sula dtéann aerárthach nua i dtáirgeadh, tomhaisimid a thréithe sa ghort. San fhíseán feictear tomhais ar sciathán ár n-eitleáin thurgnamhaigh. Bhí sé ar cheann de na físeáin ba mhó tóir ar ár leathanach."
     }
   },
   "2026-10-07-10-fpv-skydy": {
@@ -47,6 +79,14 @@
     "pl": {
       "title": "10 dronów FPV i 10 systemów zrzutu dla szturmowców",
       "text": "Kolejna partia pomocy pojechała do obrońców: 10 dronów FPV i 10 systemów zrzutu dla żołnierzy pułku szturmowego. Jednocześnie ruszyliśmy z październikową zbiórką na komponenty. Dziękujemy, że pomagacie nam pomagać!"
+    },
+    "de": {
+      "title": "10 FPV-Drohnen und 10 Abwurfsysteme für Sturmtruppen",
+      "text": "Eine weitere Hilfslieferung ist auf dem Weg zu den Verteidigern: 10 FPV-Drohnen und 10 Abwurfsysteme für die Soldaten eines Sturmregiments. Zugleich haben wir unsere Oktober-Sammlung für Bauteile gestartet. Danke, dass Sie uns helfen zu helfen!"
+    },
+    "ga": {
+      "title": "10 ndrón FPV agus 10 gcóras scaoilte do thrúpaí ionsaithe",
+      "text": "Tá baisc eile ar a bealach chuig na cosantóirí: 10 ndrón FPV agus 10 gcóras scaoilte do shaighdiúirí reisiminte ionsaithe. Ag an am céanna, sheolamar bailiúchán mhí Dheireadh Fómhair le haghaidh páirteanna. Go raibh maith agaibh as cabhrú linn cabhrú!"
     }
   },
   "2026-09-30-shkola": {
@@ -57,6 +97,14 @@
     "pl": {
       "title": "Lekcja współczesnej wojny dla uczniów",
       "text": "W przeddzień Dnia Obrońców i Obrończyń Ukrainy razem z żołnierzami 2. Galicyjskiej Brygady pokazaliśmy uczniom Szkoły nr 1 w Peremyszlanach współczesne środki walki. Zależy nam nie tylko na pomocy armii dziś, ale i na wychowaniu świadomego pokolenia. Kilka dni później szkoła przekazała zespołowi 40 000 UAH zebranych na kiermaszu charytatywnym."
+    },
+    "de": {
+      "title": "Eine Lektion über modernen Krieg für Schulkinder",
+      "text": "Am Vorabend des Tages der Verteidiger der Ukraine haben wir gemeinsam mit Soldaten der 2. Galizischen Brigade den Schülern der Schule Nr. 1 in Peremyschljany moderne Kriegsmittel vorgeführt. Uns ist wichtig, nicht nur heute der Armee zu helfen, sondern auch eine bewusste Generation großzuziehen. Wenige Tage später übergab die Schule dem Team 40.000 UAH, die auf einem Wohltätigkeitsbasar gesammelt wurden."
+    },
+    "ga": {
+      "title": "Ceacht ar an gcogaíocht nua-aimseartha do dhaltaí scoile",
+      "text": "Ar an lá roimh Lá na gCosantóirí, in éineacht le saighdiúirí na 2ú Briogáide Gailísí, thaispeánamar uirlisí na cogaíochta nua-aimseartha do dhaltaí Scoil Uimh. 1 Peremyshliany. Is tábhachtach linn ní hamháin cabhrú leis an arm inniu ach glúin fheasach a thógáil freisin. Cúpla lá ina dhiaidh sin, thug an scoil 40,000 UAH don fhoireann, airgead a bailíodh ag aonach carthanachta."
     }
   },
   "2026-09-23-nytka": {
@@ -67,6 +115,14 @@
     "pl": {
       "title": "75 systemów zrzutu i 60 „Nitek”",
       "text": "Przekazaliśmy obrońcom 75 systemów zrzutu i 60 systemów „Nitka”. „Nitka” oplątuje śmigła wrogich dronów, a te spadają. Zbiórka na kolejną partię części idzie teraz powoli, dlatego szczególnie liczymy na Wasze wsparcie."
+    },
+    "de": {
+      "title": "75 Abwurfsysteme und 60 „Nytka“-Systeme",
+      "text": "Wir haben den Verteidigern 75 Abwurfsysteme und 60 „Nytka“-Systeme übergeben. „Nytka“ verfängt sich in den Propellern feindlicher Drohnen und bringt sie zum Absturz. Die Sammlung für die nächste Teile-Lieferung läuft derzeit schleppend – deshalb zählen wir besonders auf Ihre Unterstützung."
+    },
+    "ga": {
+      "title": "75 córas scaoilte agus 60 córas “Nytka”",
+      "text": "Thugamar 75 córas scaoilte agus 60 córas “Nytka” do na cosantóirí. Téann “Nytka” in achrann i liáin na ndrón namhaid agus titeann siad. Tá an bailiúchán don chéad bhaisc eile de pháirteanna ag dul go mall faoi láthair, mar sin táimid ag brath go mór ar bhur dtacaíocht."
     }
   },
   "2026-09-17-50-fpv": {
@@ -77,6 +133,14 @@
     "pl": {
       "title": "50 dronów FPV dla 77. Brygady",
       "text": "Kolejne 50 dronów FPV, zbudowanych i skonfigurowanych pod potrzeby jednostki, dotarło do batalionu systemów bezzałogowych 77. Brygady. Razem z nimi pojechała lwowska kawa i domowa konserwa mięsna od przyjaciół zespołu. W ostatnich miesiącach zbiórki zwolniły — dlatego teraz szczególnie liczymy na Wasze wsparcie."
+    },
+    "de": {
+      "title": "50 FPV-Drohnen für die 77. Brigade",
+      "text": "Weitere 50 FPV-Drohnen, gebaut und auf den Bedarf der Einheit abgestimmt, sind beim Bataillon für unbemannte Systeme der 77. Brigade angekommen. Mit dabei: Lwiwer Kaffee und hausgemachtes Dosenfleisch von Freunden des Teams. In den letzten Monaten ist das Spendenaufkommen gesunken – deshalb zählen wir jetzt besonders auf Ihre Unterstützung."
+    },
+    "ga": {
+      "title": "50 drón FPV don 77ú Briogáid",
+      "text": "Tá 50 drón FPV eile, tógtha agus socraithe do riachtanais an aonaid, tagtha chuig cathlán na gcóras gan fhoireann den 77ú Briogáid. Chuaigh caife ó Lviv agus feoil stánaithe baile ó chairde na foirne leo. Tá na síntiúis tar éis titim le míonna anuas, mar sin táimid ag brath go mór ar bhur dtacaíocht anois."
     }
   },
   "2026-08-16-lavra": {
@@ -87,6 +151,14 @@
     "pl": {
       "title": "Rekordowa zbiórka w święto Zaśnięcia Bogurodzicy",
       "text": "W dniu Zaśnięcia Najświętszej Bogurodzicy pokazaliśmy pielgrzymom nowoczesny sprzęt chroniący ukraińskie wojsko i zbieraliśmy na jego produkcję. Dziękujemy za gościnność i każdemu, kto się zatrzymał, dopytał i wpłacił. Razem zebraliśmy 171 980 UAH, 110 $ i 45 €."
+    },
+    "de": {
+      "title": "Rekordsammlung zum Fest Mariä Entschlafung",
+      "text": "Am Tag der Entschlafung der Gottesmutter haben wir Pilgern moderne Ausrüstung zum Schutz der ukrainischen Armee gezeigt und Spenden für ihren Bau gesammelt. Danke für die Gastfreundschaft und an alle, die stehen geblieben sind, nachgefragt und gespendet haben. Gemeinsam kamen 171.980 UAH, 110 $ und 45 € zusammen."
+    },
+    "ga": {
+      "title": "An bailiúchán is mó riamh ar Fhéile na Deastógála",
+      "text": "Ar Lá Fhéile na Deastógála, thaispeánamar don lucht oilithreachta an trealamh nua-aimseartha a chosnaíonn arm na hÚcráine, agus bhailíomar airgead chun tuilleadh de a thógáil. Go raibh maith agaibh as an bhfáilte, agus buíochas le gach duine a stop, a chuir ceisteanna agus a thug síntiús. Bhailíomar 171,980 UAH, $110 agus €45 le chéile."
     }
   },
   "2026-08-16-pomichnyky": {
@@ -97,6 +169,14 @@
     "pl": {
       "title": "Mali pomocnicy w warsztacie",
       "text": "Najmłodsi członkowie DragonLab pomagają zespołowi: przed wysyłką sprawdzają multimetrem wejścia USB-C systemów zrzutu. Dzięki temu dzieci uczą się pracy z elektroniką i realnie pomagają obrońcom."
+    },
+    "de": {
+      "title": "Kleine Helfer in der Werkstatt",
+      "text": "Die jüngsten Mitglieder von DragonLab helfen dem Team: Vor dem Versand prüfen sie mit dem Multimeter die USB-C-Eingänge der Abwurfsysteme. So lernen Kinder den Umgang mit Elektronik und leisten echte Hilfe für die Verteidiger."
+    },
+    "ga": {
+      "title": "Cúntóirí beaga sa cheardlann",
+      "text": "Cabhraíonn na baill is óige de DragonLab leis an bhfoireann: seiceálann siad ionchuir USB-C na gcóras scaoilte le multiméadar roimh sheoladh. Ar an mbealach seo foghlaimíonn páistí conas obair le leictreonaic agus tugann siad fíorchúnamh do na cosantóirí."
     }
   },
   "2026-07-07-skydy-nytky": {
@@ -107,6 +187,14 @@
     "pl": {
       "title": "75 systemów zrzutu i 30 „Nitek”",
       "text": "Przekazaliśmy jednostkom 75 niezawodnych systemów zrzutu oraz 30 systemów „Nitka”, które pomagają neutralizować wrogie drony. Dziękujemy wszystkim, którzy pomagają częściami, szkoleniami i wpłatami — dzięki Wam nadążamy z produkcją całego tego sprzętu."
+    },
+    "de": {
+      "title": "75 Abwurfsysteme und 30 „Nytka“-Systeme",
+      "text": "Wir haben den Einheiten 75 zuverlässige Abwurfsysteme übergeben, dazu 30 „Nytka“-Systeme, die helfen, feindliche Drohnen unschädlich zu machen. Danke an alle, die mit Teilen, Schulungen und Spenden helfen – dank Ihnen schaffen wir es, all diese Ausrüstung zu bauen."
+    },
+    "ga": {
+      "title": "75 córas scaoilte agus 30 córas “Nytka”",
+      "text": "Thugamar 75 córas scaoilte iontaofa d’aonaid, chomh maith le 30 córas “Nytka” a chabhraíonn le dróin an namhad a leagan. Buíochas le gach duine a chabhraíonn linn le páirteanna, le hoiliúint agus le síntiúis — a bhuí libhse, éiríonn linn an trealamh seo go léir a thógáil."
     }
   },
   "2026-06-16-minidron": {
@@ -117,6 +205,14 @@
     "pl": {
       "title": "Miniatura drona FPV — pamiątka dla darczyńców",
       "text": "Nasz 12-letni członek zespołu sam zaprojektował i wydrukował w 3D pomniejszoną kopię 8-calowego drona FPV z zachowaniem dokładnych proporcji. Takie pamiątki dajemy najhojniejszym darczyńcom. Napisz do nas, jeśli chcesz mieć swoją."
+    },
+    "de": {
+      "title": "Mini-FPV-Drohne – ein Andenken für Spender",
+      "text": "Unser 12-jähriges Teammitglied hat selbst eine verkleinerte, maßstabsgetreue Kopie einer 8-Zoll-FPV-Drohne konstruiert und im 3D-Drucker gedruckt. Solche Andenken schenken wir unseren großzügigsten Spendern. Schreiben Sie uns, wenn Sie auch eines möchten."
+    },
+    "ga": {
+      "title": "Drón FPV beag — cuimhneachán do dheontóirí",
+      "text": "Dhear ball 12 bliana d’aois dár bhfoireann cóip bheag de dhrón FPV 8 n-orlach, le comhréireanna cruinne, agus phriontáil sé í ar phrintéir 3D é féin. Tugaimid cuimhneacháin mar seo dár ndeontóirí is flaithiúla. Seol teachtaireacht chugainn más mian leat ceann a fháil."
     }
   },
   "2026-06-04-50-fpv": {
@@ -127,6 +223,14 @@
     "pl": {
       "title": "Kolejne 50 dronów FPV dla batalionu systemów bezzałogowych",
       "text": "Nowa partia 50 dronów FPV dotarła do batalionu systemów bezzałogowych 77. Brygady. Część dronów z tej partii powstała dzięki wpłatom naszych przyjaciół, także z zagranicy. Dziękujemy wszystkim, którzy nas wspierają — działamy dalej."
+    },
+    "de": {
+      "title": "Weitere 50 FPV-Drohnen für das Bataillon für unbemannte Systeme",
+      "text": "Eine neue Lieferung von 50 FPV-Drohnen ist beim Bataillon für unbemannte Systeme der 77. Brigade angekommen. Ein Teil davon entstand dank Spenden unserer Freunde, auch aus dem Ausland. Danke an alle, die uns unterstützen – wir machen weiter."
+    },
+    "ga": {
+      "title": "50 drón FPV eile do chathlán na gcóras gan fhoireann",
+      "text": "Tá baisc nua de 50 drón FPV tagtha chuig cathlán na gcóras gan fhoireann den 77ú Briogáid. Tógadh cuid de na dróin sa bhaisc seo a bhuí le síntiúis ónár gcairde, lena n-áirítear cairde thar lear. Go raibh maith agaibh go léir as bhur dtacaíocht — leanaimid ar aghaidh."
     }
   },
   "2026-06-01-killhauz": {
@@ -137,6 +241,14 @@
     "pl": {
       "title": "Z nastolatkami na pokazie filmu „Killhouse”",
       "text": "Nastolatki z DragonLab obejrzały razem z zespołem film „Killhouse”. Kontynuujemy pracę edukacyjną: przybliżamy młodzieży realia współczesnej wojny i pracę naszych obrońców."
+    },
+    "de": {
+      "title": "Mit Jugendlichen bei der Vorführung des Films „Killhouse“",
+      "text": "Jugendliche von DragonLab haben sich gemeinsam mit dem Team den Film „Killhouse“ angesehen. Wir setzen unsere Bildungsarbeit fort und machen junge Menschen mit der Realität des modernen Krieges und der Arbeit unserer Verteidiger vertraut."
+    },
+    "ga": {
+      "title": "Le déagóirí ag taispeántas an scannáin “Killhouse”",
+      "text": "Chonaic déagóirí DragonLab an scannán “Killhouse” in éineacht leis an bhfoireann. Leanaimid lenár n-obair oideachais: cuirimid daoine óga ar an eolas faoi réaltacht an chogaidh nua-aimseartha agus faoi obair ár gcosantóirí."
     }
   },
   "2026-05-13-yarmarok": {
@@ -147,6 +259,14 @@
     "pl": {
       "title": "Drony, symulator i druk 3D na szkolnym kiermaszu",
       "text": "Na kiermaszu charytatywnym w jednym z lwowskich gimnazjów pokazywaliśmy dzieciom i rodzicom nowoczesne drony, dawaliśmy polatać na symulatorze i prezentowaliśmy druk 3D. Najmniejszy dron przeleciał nawet nad kiermaszem. Miło patrzeć, jak dzieciom zapalają się oczy po pierwszym „locie”."
+    },
+    "de": {
+      "title": "Drohnen, Simulator und 3D-Druck auf einem Schulbasar",
+      "text": "Auf einem Wohltätigkeitsbasar an einem Lwiwer Gymnasium haben wir Kindern und Eltern moderne Drohnen gezeigt, sie am Simulator fliegen lassen und den 3D-Druck vorgeführt. Unsere kleinste Drohne ist sogar über den Basar geflogen. Es ist schön zu sehen, wie Kinderaugen nach dem ersten „Flug“ leuchten."
+    },
+    "ga": {
+      "title": "Dróin, insamhlóir agus priontáil 3D ag aonach scoile",
+      "text": "Ag aonach carthanachta i scoil ghramadaí i Lviv, thaispeánamar dróin nua-aimseartha do pháistí agus do thuismitheoirí, ligeamar dóibh eitilt ar an insamhlóir agus léiríomar an phriontáil 3D. D’eitil an drón is lú atá againn os cionn an aonaigh fiú. Is aoibhinn linn a fheiceáil conas a lasann súile na bpáistí tar éis a gcéad “eitilte”."
     }
   },
   "2026-05-03-kids-oblit": {
@@ -157,6 +277,14 @@
     "pl": {
       "title": "Dzieci pomagają przy oblotach dronów",
       "text": "Dzieci z DragonLab włączyły się w przygotowanie nowej partii dronów FPV — pomagają przy oblotach przed wysyłką. Każdy dron przed przekazaniem wojsku obowiązkowo oblatujemy i testujemy."
+    },
+    "de": {
+      "title": "Kinder helfen beim Einfliegen der Drohnen",
+      "text": "Kinder von DragonLab haben bei der Vorbereitung einer neuen Serie FPV-Drohnen mitgeholfen – sie unterstützen die Testflüge vor dem Versand. Jede Drohne wird vor der Übergabe an das Militär von uns eingeflogen und getestet."
+    },
+    "ga": {
+      "title": "Páistí ag cabhrú le heitiltí tástála na ndrón",
+      "text": "Chabhraigh páistí DragonLab le baisc nua de dhróin FPV a ullmhú — cabhraíonn siad leis na heitiltí tástála roimh sheoladh. Déanaimid tástáil eitilte ar gach drón i gcónaí sula dtugaimid don arm é."
     }
   },
   "2026-04-20-kids": {
@@ -167,6 +295,14 @@
     "pl": {
       "title": "Przyszłość inżynierii jest już tutaj",
       "text": "Dzieci z DragonLab pomagają testować płytki inicjujące i przygotowują do wysyłki drony FPV, które przeszły już oblot. Tak młodzież uczy się inżynierii na prawdziwych zadaniach i włącza się we wspólną sprawę. To nasz najpopularniejszy post w tym roku."
+    },
+    "de": {
+      "title": "Die Zukunft der Technik ist schon da",
+      "text": "Kinder von DragonLab helfen beim Testen von Zündplatinen und bereiten bereits eingeflogene FPV-Drohnen für den Versand vor. So lernen junge Menschen Technik an echten Aufgaben und tragen zur gemeinsamen Sache bei. Es ist unser beliebtester Beitrag des Jahres."
+    },
+    "ga": {
+      "title": "Tá todhchaí na hinnealtóireachta anseo cheana féin",
+      "text": "Cabhraíonn páistí DragonLab le cláir adhainte a thástáil agus ullmhaíonn siad dróin FPV atá tástáilte cheana le seoladh. Ar an mbealach seo foghlaimíonn daoine óga innealtóireacht trí fhadhbanna fíora a réiteach agus glacann siad páirt sa chúis chomhchoiteann. Is é seo an post is mó tóir a bhí againn i mbliana."
     }
   },
   "2026-04-09-skydy-matrice": {
@@ -177,6 +313,14 @@
     "pl": {
       "title": "Pierwsze 10 systemów zrzutu do Matrice 4T",
       "text": "Pod koniec marca koledzy z innego wolontariackiego warsztatu nauczyli nasz zespół budować systemy zrzutu do Mavic Matrice 4T i przekazali wszystkie schematy. W niecały tydzień pierwsze 10 systemów było już u żołnierzy 24. Brygady. Umówiliśmy się, że będziemy co miesiąc zaspokajać ich potrzeby."
+    },
+    "de": {
+      "title": "Die ersten 10 Abwurfsysteme für die Matrice 4T",
+      "text": "Ende März haben Kollegen aus einer anderen Freiwilligenwerkstatt unserem Team gezeigt, wie man Abwurfsysteme für die Mavic Matrice 4T baut, und uns alle Pläne überlassen. Keine Woche später waren die ersten 10 Systeme schon bei den Soldaten der 24. Brigade. Wir haben vereinbart, ihren Bedarf jeden Monat zu decken."
+    },
+    "ga": {
+      "title": "An chéad 10 gcóras scaoilte don Matrice 4T",
+      "text": "Ag deireadh mhí an Mhárta, mhúin comhghleacaithe ó cheardlann dheonach eile dár bhfoireann conas córais scaoilte a thógáil don Mavic Matrice 4T, agus thug siad na scéimeanna go léir dúinn. Laistigh de sheachtain, bhí an chéad 10 gcóras ag saighdiúirí na 24ú Briogáide. Shocraíomar freastal ar a riachtanais gach mí."
     }
   },
   "2026-03-22-vizyt-komandyra": {
@@ -187,6 +331,14 @@
     "pl": {
       "title": "W gościnie — dowódca batalionu systemów bezzałogowych",
       "text": "Gościliśmy w warsztacie dowódcę batalionu systemów bezzałogowych 77. Brygady. Pokazaliśmy cały proces produkcji i wszystkie etapy testów, przeprowadziliśmy próby w locie dronów i samolotów. Rozmawialiśmy o taktyce użycia i nowych trendach w produkcji."
+    },
+    "de": {
+      "title": "Zu Gast: der Kommandeur des Bataillons für unbemannte Systeme",
+      "text": "Wir haben den Kommandeur des Bataillons für unbemannte Systeme der 77. Brigade in unserer Werkstatt empfangen. Wir zeigten ihm den gesamten Fertigungsprozess und alle Testphasen und führten Flugtests mit Drohnen und Flugzeugen durch. Besprochen wurden Einsatztaktiken und neue Trends in der Produktion."
+    },
+    "ga": {
+      "title": "Cuairt ó cheannasaí an chathláin",
+      "text": "Chuireamar fáilte roimh an gceannasaí ar chathlán na gcóras gan fhoireann den 77ú Briogáid inár gceardlann. Thaispeánamar an próiseas táirgthe ar fad agus gach céim den tástáil dó, agus rinneamar tástálacha eitilte ar dhróin agus ar eitleáin. Phléamar tactaicí úsáide agus treochtaí nua sa táirgeadh."
     }
   },
   "2026-03-17-optyka": {
@@ -197,6 +349,14 @@
     "pl": {
       "title": "Pierwszy dron światłowodowy o zasięgu 20 km",
       "text": "Do pilotów 77. Brygady dotarło kolejne 47 dronów FPV DragonLab. Wśród nich — nasz pierwszy dron światłowodowy o zasięgu 20 km: szpulę nawinęliśmy sami i złożyliśmy wszystko jako komplet „pod klucz”. Jeszcze w styczniu po raz pierwszy poderwaliśmy w powietrze własnego drona światłowodowego — i już są efekty."
+    },
+    "de": {
+      "title": "Unsere erste Glasfaserdrohne mit 20 km Reichweite",
+      "text": "Weitere 47 FPV-Drohnen von DragonLab sind bei den Piloten der 77. Brigade angekommen. Darunter ist unsere erste Glasfaserdrohne für 20 km: Die Spule haben wir selbst gewickelt und alles als schlüsselfertiges Set zusammengestellt. Erst im Januar haben wir unsere eigene Glasfaserdrohne zum ersten Mal in die Luft gebracht – und schon gibt es Ergebnisse."
+    },
+    "ga": {
+      "title": "Ár gcéad drón snáthoptach 20 km",
+      "text": "Tá 47 drón FPV eile de chuid DragonLab tagtha chuig píolótaí na 77ú Briogáide. Ina measc tá ár gcéad drón snáthoptach 20 km: chasamar an spól sinn féin agus chuireamar gach rud le chéile mar threalamh réidh le húsáid. I mí Eanáir a chuireamar ár ndrón snáthoptach féin san aer den chéad uair — agus tá torthaí againn cheana féin."
     }
   },
   "2026-01-18-optyka-polit": {
@@ -207,6 +367,14 @@
     "pl": {
       "title": "Pierwszy lot naszego drona światłowodowego",
       "text": "Drony światłowodowe są dziś bardzo potrzebne na froncie, a prośby o nie napływają ze wszystkich stron. Opracowaliśmy własnego światłowodowego drona FPV i udało mu się odbyć pierwszy lot. Przed nami dużo pracy, ale pierwszy krok został zrobiony."
+    },
+    "de": {
+      "title": "Erstflug unserer Glasfaserdrohne",
+      "text": "Glasfaserdrohnen werden an der Front heute dringend gebraucht, und Anfragen kommen von allen Seiten. Wir haben eine eigene Glasfaser-FPV-Drohne entwickelt, und sie hat ihren ersten Flug erfolgreich absolviert. Es liegt noch viel Arbeit vor uns, aber der erste Schritt ist getan."
+    },
+    "ga": {
+      "title": "An chéad eitilt ag ár ndrón snáthoptach",
+      "text": "Tá géarghá le dróin shnáthoptacha ar an líne thosaigh inniu, agus tagann iarratais orthu ó gach taobh. D’fhorbraíomar ár ndrón snáthoptach FPV féin, agus d’éirigh leis a chéad eitilt a dhéanamh. Tá go leor oibre romhainn, ach tá an chéad chéim tógtha."
     }
   },
   "2025-12-30-40-fpv": {
@@ -217,6 +385,14 @@
     "pl": {
       "title": "40 dronów FPV przed świętami",
       "text": "Gościliśmy w warsztacie żołnierzy batalionu systemów bezzałogowych 77. Brygady i przekazaliśmy im 40 dronów FPV. A do tego lwowską kawę, domowe przetwory i tradycyjny galicyjski obiad wigilijny. Już następnego dnia drony ruszyły do pracy."
+    },
+    "de": {
+      "title": "40 FPV-Drohnen vor Weihnachten",
+      "text": "Wir haben Soldaten des Bataillons für unbemannte Systeme der 77. Brigade in unserer Werkstatt empfangen und ihnen 40 FPV-Drohnen übergeben – dazu Lwiwer Kaffee, Eingemachtes und ein traditionelles galizisches Weihnachtsessen. Schon am nächsten Tag waren die Drohnen im Einsatz."
+    },
+    "ga": {
+      "title": "40 drón FPV roimh an Nollaig",
+      "text": "Chuireamar fáilte roimh shaighdiúirí ó chathlán na gcóras gan fhoireann den 77ú Briogáid inár gceardlann agus thugamar 40 drón FPV dóibh — chomh maith le caife ó Lviv, bia stánaithe baile agus dinnéar traidisiúnta Nollag ón nGailís. An lá dár gcionn bhí na dróin i mbun oibre cheana féin."
     }
   },
   "2025-12-07-mykolai-kids": {
@@ -227,6 +403,14 @@
     "pl": {
       "title": "Mikołajki dla DragonLab.Kids",
       "text": "W Mikołajki naszych młodych wolontariuszy odwiedzili przedstawiciele władz lokalnych: podziękowali dzieciom za pracę i wsparcie ZSU oraz wręczyli prezenty. Po życzeniach maluchy wspólnie zajadały się pizzą. Władze przekazały też 15 000 UAH na komponenty, zebranych podczas wieczoru charytatywnego."
+    },
+    "de": {
+      "title": "Nikolaustag für DragonLab.Kids",
+      "text": "Am Nikolaustag besuchten Vertreter der örtlichen Gemeindeverwaltung unsere jungen Freiwilligen: Sie dankten den Kindern für ihre Arbeit und ihre Unterstützung der Streitkräfte der Ukraine und überreichten Geschenke. Danach gab es gemeinsam Pizza. Die Verwaltung übergab außerdem 15.000 UAH für Bauteile, die bei einem Benefizabend gesammelt wurden."
+    },
+    "ga": {
+      "title": "Lá Fhéile Nioclás do DragonLab.Kids",
+      "text": "Ar Lá Fhéile Nioclás, thug ionadaithe ón gcomhairle áitiúil cuairt ar ár n-oibrithe deonacha óga: ghabh siad buíochas leis na páistí as a gcuid oibre agus as a dtacaíocht d’Fhórsaí Armtha na hÚcráine, agus bhronn siad bronntanais orthu. Ina dhiaidh sin d’ith na páistí píotsa le chéile. Thug an chomhairle 15,000 UAH freisin le haghaidh páirteanna, airgead a bailíodh ag oíche charthanachta."
     }
   },
   "2025-11-29-pobazhannia": {
@@ -237,6 +421,14 @@
     "pl": {
       "title": "Kolejne 10 samolotów-kamikaze i Twoje życzenia na skrzydle",
       "text": "Kolejne 10 naszych samolotów FPV pojechało do jednostki na wschodzie. Każda wpłata to kolejny cios w okupanta. A Twoje osobiste „życzenia” dla wroga napiszemy prosto na skrzydle."
+    },
+    "de": {
+      "title": "Weitere 10 Kamikaze-Flugzeuge – mit Ihrer Botschaft auf dem Flügel",
+      "text": "Weitere 10 unserer FPV-Flugzeuge sind zu einer Einheit im Osten unterwegs. Jede Spende ist ein weiterer Schlag gegen die Besatzer. Und Ihre persönliche Botschaft an den Feind schreiben wir direkt auf den Flügel."
+    },
+    "ga": {
+      "title": "10 n-eitleán kamikaze eile — le do theachtaireacht ar an sciathán",
+      "text": "Tá 10 n-eitleán FPV eile dár gcuid ar a mbealach chuig aonad san oirthear. Is buille eile in aghaidh an fhorghabhálaí gach síntiús. Agus scríobhfaimid do theachtaireacht phearsanta don namhaid ar an sciathán féin."
     }
   },
   "2025-10-26-litaky": {
@@ -247,6 +439,14 @@
     "pl": {
       "title": "Samoloty FPV robione ręcznie",
       "text": "Nie zamówimy trzystu samolotów u producenta — ale możemy własnoręcznie zbudować kilkanaście na prośbę konkretnej jednostki. W każdy samolot wkładamy około sześciu osobodni pracy. Każdą maszynę oblatujemy i testujemy, żeby nie zawiodła w najważniejszym momencie."
+    },
+    "de": {
+      "title": "FPV-Flugzeuge in Handarbeit",
+      "text": "Dreihundert Flugzeuge beim Hersteller bestellen können wir nicht – aber wir können ein Dutzend in Handarbeit für die Anfrage einer bestimmten Einheit bauen. In jedes Flugzeug stecken wir etwa sechs Personentage Arbeit. Jede Maschine wird eingeflogen und getestet, damit sie im entscheidenden Moment nicht versagt."
+    },
+    "ga": {
+      "title": "Eitleáin FPV de dhéantús láimhe",
+      "text": "Ní féidir linn trí chéad eitleán a ordú ó mhonaróir — ach is féidir linn dosaen a thógáil de láimh d’aonad ar leith a d’iarr iad. Cuirimid timpeall sé lá-duine oibre isteach i ngach eitleán. Déanaimid tástáil eitilte ar gach aerárthach ionas nach dteipfidh air ag an nóiméad is tábhachtaí."
     }
   },
   "2025-10-02-koncert": {
@@ -257,6 +457,14 @@
     "pl": {
       "title": "Opowiedzieliśmy o DragonLab na świątecznym koncercie",
       "text": "Na koncercie z okazji Dnia Obrońców i Obrończyń Ukrainy opowiedzieliśmy mieszkańcom o naszym zespole i zaprosiliśmy wszystkich do wolontariatu. Podczas zbiórki udało się zebrać 17 525 UAH i 20 € na budowę dronów FPV. Dziękujemy społeczności za szczere wsparcie!"
+    },
+    "de": {
+      "title": "DragonLab beim Festkonzert vorgestellt",
+      "text": "Beim Konzert zum Tag der Verteidiger der Ukraine haben wir der Gemeinde von unserem Team erzählt und alle eingeladen, sich ehrenamtlich zu engagieren. Bei der Sammlung kamen 17.525 UAH und 20 € für den Bau von FPV-Drohnen zusammen. Danke an die Gemeinde für die herzliche Unterstützung!"
+    },
+    "ga": {
+      "title": "Labhraíomar faoi DragonLab ag ceolchoirm fhéile",
+      "text": "Ag ceolchoirm do Lá na gCosantóirí, d’inseamar don phobal faoinár bhfoireann agus thugamar cuireadh do chách páirt a ghlacadh san obair dheonach. Bailíodh 17,525 UAH agus €20 chun dróin FPV a thógáil. Buíochas ó chroí leis an bpobal as a thacaíocht!"
     }
   },
   "2025-08-17-lavra": {
@@ -267,6 +475,14 @@
     "pl": {
       "title": "164 tysiące hrywien w jeden dzień",
       "text": "W święto Zaśnięcia Bogurodzicy przygotowaliśmy stoisko z dronami FPV i razem z pielgrzymami zebraliśmy 114 tys. UAH, a także trochę złotych i euro. Kolejne 50 tys. UAH przekazał jeden z księży — dochód ze sprzedaży kozackiego kuleszu. Dziękujemy wszystkim za hojność!"
+    },
+    "de": {
+      "title": "164.000 Hrywnja an einem einzigen Tag",
+      "text": "Zum Fest Mariä Entschlafung haben wir einen Stand mit FPV-Drohnen aufgebaut und gemeinsam mit Pilgern 114.000 UAH sowie etwas Złoty und Euro gesammelt. Weitere 50.000 UAH übergab einer der Priester – den Erlös aus dem Verkauf von Kosaken-Kulisch. Danke an alle für ihre Großzügigkeit!"
+    },
+    "ga": {
+      "title": "164,000 hryvnia in aon lá amháin",
+      "text": "Ar Fhéile na Deastógála chuireamar seastán le dróin FPV ar bun agus, in éineacht leis na hoilithrigh, bhailíomar 114,000 UAH, chomh maith le roinnt zlotaí agus euro. Thug sagart amháin 50,000 UAH eile — an t-airgead ó dhíol kulish, stobhach Cosacach. Go raibh maith agaibh go léir as bhur bhflaithiúlacht!"
     }
   },
   "2025-07-21-dvomotornyi": {
@@ -277,6 +493,14 @@
     "pl": {
       "title": "Przetestowaliśmy eksperymentalny dwusilnikowy samolot FPV",
       "text": "Odwiedzili nas piloci 77. Brygady i razem przetestowaliśmy nasz eksperymentalny dwusilnikowy samolot FPV. Wynik przerósł wszelkie oczekiwania. Aby kontynuować prace, bardzo potrzebujemy Waszego wsparcia."
+    },
+    "de": {
+      "title": "Experimentelles zweimotoriges FPV-Flugzeug getestet",
+      "text": "Piloten der 77. Brigade waren bei uns zu Gast, und gemeinsam haben wir unser experimentelles zweimotoriges FPV-Flugzeug getestet. Das Ergebnis hat alle Erwartungen übertroffen. Um die Entwicklung fortzusetzen, brauchen wir dringend Ihre Unterstützung."
+    },
+    "ga": {
+      "title": "Thástálamar eitleán FPV turgnamhach le dhá inneall",
+      "text": "Tháinig píolótaí ón 77ú Briogáid ar cuairt chugainn, agus le chéile thástálamar ár n-eitleán FPV turgnamhach le dhá inneall. Sháraigh an toradh gach a raibh súil againn leis. Chun leanúint leis an bhforbairt, tá géarghá againn le bhur dtacaíocht."
     }
   },
   "2025-07-08-poizdka": {
@@ -287,6 +511,14 @@
     "pl": {
       "title": "85 dronów, 5 samolotów i wyjazd na wschód",
       "text": "W trakcie jednego wyjazdu przekazaliśmy obrońcom 85 dronów FPV, 5 samolotów, 5 laptopów, tablet i 120 zestawów do mycia bez wody. Na poligonie przetestowaliśmy drony i samoloty razem z pilotami i poznaliśmy nowe taktyki użycia FPV. Wojna zmienia się każdego dnia — a my razem z nią udoskonalamy nasze konstrukcje."
+    },
+    "de": {
+      "title": "85 Drohnen, 5 Flugzeuge und eine Fahrt in den Osten",
+      "text": "Auf einer einzigen Fahrt haben wir den Verteidigern 85 FPV-Drohnen, 5 Flugzeuge, 5 Laptops, ein Tablet und 120 Sets zum Waschen ohne Wasser übergeben. Auf dem Übungsplatz haben wir Drohnen und Flugzeuge gemeinsam mit den Piloten getestet und neue FPV-Taktiken kennengelernt. Der Krieg verändert sich jeden Tag – und mit ihm entwickeln wir unsere Konstruktionen weiter."
+    },
+    "ga": {
+      "title": "85 drón, 5 eitleán agus turas soir",
+      "text": "Ar thuras amháin thugamar 85 drón FPV, 5 eitleán, 5 ríomhaire glúine, táibléad agus 120 pacáiste níocháin gan uisce do na cosantóirí. Ag láthair oiliúna, thástálamar dróin agus eitleáin in éineacht leis na píolótaí agus d’fhoghlaimíomar faoi thactaicí nua FPV. Athraíonn an cogadh gach lá — agus feabhsaímid ár ndearaí in éineacht leis."
     }
   },
   "2025-06-23-plast": {
@@ -297,6 +529,14 @@
     "pl": {
       "title": "Pokaz dronów dla obozu harcerskiego Płastu",
       "text": "Razem z młodym zespołem DragonLab Kids zorganizowaliśmy prawdziwy pokaz dronów dla obozu harcerskiego Płastu. Opowiadaliśmy, pokazywaliśmy i lataliśmy dronami FPV — dzieci były zachwycone. Uwielbiamy dzielić się inspiracją i technologią z tymi, którzy tworzą przyszłość."
+    },
+    "de": {
+      "title": "Drohnenshow für ein Plast-Pfadfinderlager",
+      "text": "Gemeinsam mit dem jungen DragonLab-Kids-Team haben wir eine echte Drohnenshow für ein Lager der ukrainischen Pfadfinderorganisation Plast veranstaltet. Wir haben erzählt, vorgeführt und FPV-Drohnen fliegen lassen – die Kinder waren begeistert. Wir teilen Begeisterung und Technik gern mit denen, die die Zukunft gestalten."
+    },
+    "ga": {
+      "title": "Seó drón do champa gasóga Plast",
+      "text": "In éineacht le foireann óg DragonLab Kids, chuireamar fíorsheó drón ar siúl do champa de chuid Plast, eagraíocht ghasóga na hÚcráine. Labhraíomar, thaispeánamar agus d’eitlíomar dróin FPV — bhí an-suim ag na páistí ann. Is breá linn inspioráid agus teicneolaíocht a roinnt leo siúd atá ag múnlú na todhchaí."
     }
   },
   "2025-04-29-kvitnevyi-zbir": {
@@ -307,6 +547,14 @@
     "pl": {
       "title": "Tydzień Palmowy: szkoły, gminy i dzieci zbierają na drony",
       "text": "Nasze Liceum nr 80 zebrało 24 210 UAH ze sprzedaży ozdobionych gałązek wierzby, a mieszkańcy wsi Korosno — 13 100 UAH. Dzieci przy wsparciu parafii przekazały niesamowite 100 000 UAH, a przyjaciele z Irlandii — 500 €. Dziękujemy każdemu, kto dołączył do kwietniowej zbiórki!"
+    },
+    "de": {
+      "title": "Palmwoche: Schulen, Gemeinden und Kinder sammeln für Drohnen",
+      "text": "Unser Lyzeum Nr. 80 hat mit dem Verkauf geschmückter Weidenzweige 24.210 UAH gesammelt, die Dorfgemeinde Korosno 13.100 UAH. Kinder übergaben mit Unterstützung ihrer Pfarrei unglaubliche 100.000 UAH, und Freunde aus Irland schickten 500 €. Danke an alle, die sich an unserer April-Sammlung beteiligt haben!"
+    },
+    "ga": {
+      "title": "Seachtain na Pailme: scoileanna, pobail agus páistí ag bailiú airgid do dhróin",
+      "text": "Bhailigh ár Liceam Uimh. 80 24,210 UAH trí ghéaga saileach maisithe a dhíol, agus bhailigh muintir shráidbhaile Korosno 13,100 UAH. Thug páistí, le tacaíocht óna bparóiste, 100,000 UAH dochreidte, agus sheol cairde as Éirinn €500. Go raibh maith agaibh, gach duine a ghlac páirt inár mbailiúchán i mí Aibreáin!"
     }
   },
   "2025-04-15-vidznaka": {
@@ -317,6 +565,14 @@
     "pl": {
       "title": "Wyróżnienie od 77. Brygady",
       "text": "Dowódca 77. Brygady wyróżnił nasz zespół dyplomami, naszywkami i medalem. Dla DragonLab to ogromny zaszczyt i motywacja, by pracować jeszcze więcej. Dziękujemy żołnierzom za zaufanie i codzienną walkę za nas wszystkich."
+    },
+    "de": {
+      "title": "Auszeichnung von der 77. Brigade",
+      "text": "Der Kommandeur der 77. Brigade hat unser Team mit Urkunden, Abzeichen und einer Medaille ausgezeichnet. Für DragonLab ist das eine große Ehre und Motivation, noch mehr zu leisten. Danke an die Soldaten für ihr Vertrauen und ihren täglichen Kampf für uns alle."
+    },
+    "ga": {
+      "title": "Gradam ón 77ú Briogáid",
+      "text": "Bhronn ceannasaí na 77ú Briogáide teastais, suaitheantais agus bonn ar ár bhfoireann. Is mór an onóir é do DragonLab agus spreagadh dúinn oibriú níos déine fós. Buíochas leis na saighdiúirí as a muinín agus as a dtroid laethúil ar ár son go léir."
     }
   },
   "2025-02-07-limestone": {
@@ -327,6 +583,14 @@
     "pl": {
       "title": "Partnerstwo z Limestone: biznes, który wykuwa zwycięstwo",
       "text": "Firma Limestone wspiera finansowo produkcję naszych dronów FPV. Jej projekt „Malarnia dla ZSU” przeznacza 50% zysku ze sprzedaży dekoracji na pomoc wojsku, w tym na nasze drony. Za te środki kupujemy komponenty i szybciej przekazujemy drony na front."
+    },
+    "de": {
+      "title": "Partnerschaft mit Limestone: ein Unternehmen, das am Sieg mitbaut",
+      "text": "Das Unternehmen Limestone unterstützt die Produktion unserer FPV-Drohnen finanziell. Sein Projekt „Maliarnia für die Streitkräfte“ gibt 50 % des Gewinns aus dem Verkauf von Dekor für die Hilfe an das Militär weiter, auch für unsere Drohnen. Mit diesen Mitteln kaufen wir Bauteile und bringen Drohnen schneller an die Front."
+    },
+    "ga": {
+      "title": "Comhpháirtíocht le Limestone: gnó a chabhraíonn leis an mbua a bhaint amach",
+      "text": "Tacaíonn an comhlacht Limestone go hairgeadais le táirgeadh ár ndrón FPV. Cuireann a thionscadal “Maliarnia d’Fhórsaí Armtha na hÚcráine” 50% den bhrabús ó dhíol earraí maisiúcháin i dtreo cabhrach don arm, lena n-áirítear ár ndróin. Leis an airgead sin ceannaímid páirteanna agus cuirimid dróin chuig an líne thosaigh níos tapúla."
     }
   }
 }
