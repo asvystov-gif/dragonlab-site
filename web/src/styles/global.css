@@ -111,9 +111,9 @@ summary { cursor: pointer; font-weight: 600; }
 .paypal { margin-top: var(--space-2); padding: var(--space-3); border-radius: calc(var(--radius) * 2); border: 1px solid rgba(3, 25, 27, 0.15); background: #fff; }
 .paypal p { margin: 0 0 var(--space-1); }
 .paypal__hint { font-size: var(--fs-small); }
-.paypal__row { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: center; margin-bottom: var(--space-2); }
+.paypal__row { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: center; margin-top: var(--space-2); }
 .paypal__addr { font-size: 1rem; padding: 0.4rem 0.6rem; border-radius: var(--radius); background: rgba(3, 25, 27, 0.06); word-break: break-all; }
-.paypal__copy { padding: 0.4rem 0.9rem; color: var(--color-ink); }
+.paypal__copy { color: var(--color-ink); }
 .paypal__btn { background: #0070ba; }
 .paypal__btn:hover, .paypal__btn:focus-visible { background: #005ea6; }
 .donate__btn:hover, .donate__btn:focus-visible { background: #33867c; }

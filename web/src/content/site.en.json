@@ -117,12 +117,11 @@
       }
     ],
     "paypal": {
-      "user": "asvystov",
-      "domain": "gmail.com",
+      "e": "bW9jLmxpYW1nQHZvdHN5dnNh",
       "title": "Donate via PayPal",
-      "hint": "Send to this PayPal account:",
-      "copy": "Copy",
-      "copied": "Copied",
+      "hint": "Copy our PayPal email and paste it as the recipient in PayPal. The button on the right copies it and opens PayPal at once.",
+      "copy": "Copy PayPal email",
+      "copied": "Copied ✓",
       "button": "Open PayPal"
     }
   },

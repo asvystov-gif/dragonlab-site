@@ -117,12 +117,11 @@
       }
     ],
     "paypal": {
-      "user": "asvystov",
-      "domain": "gmail.com",
+      "e": "bW9jLmxpYW1nQHZvdHN5dnNh",
       "title": "Wesprzyj przez PayPal",
-      "hint": "Wyślij na to konto PayPal:",
-      "copy": "Kopiuj",
-      "copied": "Skopiowano",
+      "hint": "Skopiuj nasz e-mail PayPal i wklej go jako odbiorcę w PayPal. Przycisk po prawej kopiuje go i od razu otwiera PayPal.",
+      "copy": "Kopiuj e-mail PayPal",
+      "copied": "Skopiowano ✓",
       "button": "Otwórz PayPal"
     }
   },

@@ -145,22 +145,31 @@ function Goals() {
   )
 }
 
-function PayPal({ user, domain, title, hint, copy, copied, button }) {
+// The PayPal email is stored encoded and never rendered, so scrapers can't harvest it from the page.
+const decodePayPal = (e) => atob(e).split('').reverse().join('')
+const PAYPAL_SEND = 'https://www.paypal.com/myaccount/transfer/homepage/pay'
+
+function PayPal({ e, title, hint, copy, copied, button }) {
   const [done, setDone] = useState(false)
-  const address = `${user}@${domain}`
-  const onCopy = () => {
-    navigator.clipboard?.writeText(address).then(() => { setDone(true); setTimeout(() => setDone(false), 2000) })
-    window.umami?.track('paypal-copy')
+  const copyEmail = () => {
+    const address = decodePayPal(e)
+    const ok = () => { setDone(true); setTimeout(() => setDone(false), 2500) }
+    if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(address).then(ok, ok)
+    const ta = document.createElement('textarea')
+    ta.value = address; document.body.appendChild(ta); ta.select()
+    try { document.execCommand('copy') } catch { /* ignore */ }
+    ta.remove(); ok()
   }
+  const onCopy = () => { copyEmail(); window.umami?.track('paypal-copy') }
+  const onOpen = () => { copyEmail(); window.umami?.track('paypal-open') }
   return (
     <div className="paypal">
       <p className="paypal__title"><strong>{title}</strong></p>
       <p className="paypal__hint">{hint}</p>
       <div className="paypal__row">
-        <code className="paypal__addr">{address}</code>
-        <button type="button" className="btn btn--outline paypal__copy" onClick={onCopy}>{done ? copied : copy}</button>
+        <button type="button" className="btn btn--outline paypal__copy" onClick={onCopy} aria-live="polite">{done ? copied : copy}</button>
+        <a className="btn paypal__btn" href={PAYPAL_SEND} target="_blank" rel="noopener" onClick={onOpen}>{button}</a>
       </div>
-      <a className="btn paypal__btn" href="https://www.paypal.com/myaccount/transfer/homepage/pay" target="_blank" rel="noopener" data-umami-event="paypal-open">{button}</a>
     </div>
   )
 }
