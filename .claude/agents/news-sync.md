@@ -16,6 +16,7 @@ tools: Read, Write, Edit, Glob, Grep, Bash, PowerShell, ToolSearch, mcp__claude-
 4. Завантаж обрані фото (по одному найкращому на пост): у контексті сторінки `fetch(img.currentSrc)` → blob → тимчасовий `<a download="dragonlab-<platform>-<YYYY-MM-DD>-<n>.jpg">`. Файли з'являються в `%USERPROFILE%\Downloads` — перенеси лише свої файли в `media/originals/`. Якщо Chrome просить дозвіл на кілька завантажень або fetch блокується — зупинись і повідом.
 5. Запиши нові пости в `media/news-draft.json` (масив `{id, date, title, text, image, source_url, platform}`): `title` — до 70 символів, `text` — 2–3 речення зі змістом посту без хештегів, `id` — `<platform>-<date>-<n>`.
 6. `python scripts/build_news.py media/news-draft.json` — оптимізує фото (WebP, без EXIF/GPS) у `web/public/img/news/` і додає записи в `web/src/content/news.json`.
+6a. Для кожної нової новини додай переклади в `web/src/content/news.i18n.json`: `"<id>": {"en": {"title", "text"}, "pl": {"title", "text"}}` — природно, без дослівності, факти без змін, з тими самими правилами формулювань, що й українською. Перевір JSON (`python -c "import json;json.load(open('web/src/content/news.i18n.json',encoding='utf-8'))"`).
 7. Якщо є нові записи: гілка `news-sync/<YYYY-MM-DD>`, коміт, `git push -u origin <гілка>`, `gh pr create` з переліком новин, посиланнями на пости і безпековими зауваженнями. Якщо нових постів немає — нічого не комітити.
 
 ## Обмеження
