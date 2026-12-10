@@ -1,0 +1,112 @@
+{
+  "stats": [
+    {
+      "value": "1000+",
+      "label": "FPV drones handed over to the military to date"
+    },
+    {
+      "value": "40+",
+      "label": "FPV planes built and handed over"
+    },
+    {
+      "value": "270+",
+      "label": "drop systems in 2026"
+    }
+  ],
+  "goals": [
+    "equip the Armed Forces of Ukraine with modern, high-quality drones",
+    "support the patriotic education of young people",
+    "grow the volunteer FPV production movement across Ukraine"
+  ],
+  "help": [
+    {
+      "title": "Workshop",
+      "text": "Our own workshop in the Lviv region: FPV drones (including fiber-optic ones with up to 20 km range), FPV planes, bombers, drop systems and the “Nytka” system. We 3D-print parts too — in October 2026 alone, 1,300 brackets for drop systems.",
+      "image": "site/workshop.webp",
+      "alt": "A batch of FPV drones on a workshop table"
+    },
+    {
+      "title": "Testing",
+      "text": "Every single drone is flight-tested in the field: we check control, radio link and video at 2 km, flight with a 1.5 kg payload, and the initiation board. Testing catches faulty parts while still in the workshop, so the drone won't fail on a combat mission.",
+      "image": "site/testing.webp",
+      "alt": "Measurements on an experimental plane in the field"
+    },
+    {
+      "title": "Support for the Armed Forces",
+      "text": "Drones, planes and drop systems are the bulk of our work, but we also cover other requests from units: in 2026 alone we delivered at least 17 laptops, 26 monitors, 8 tablets, “Chuika” drone detectors, power stations, as well as supplies for training centers, tires, generators and batteries for radios.",
+      "image": "site/other-help.webp",
+      "alt": "Equipment for units: monitors, laptops, drone detectors, power stations, tires"
+    },
+    {
+      "title": "DragonLab Kids",
+      "text": "Children and teenagers test initiation boards with us, help with test flights and design parts. We run demonstrations at schools and fairs and teach kids to fly on a simulator.",
+      "image": "site/kids.webp",
+      "alt": "Children helping in the DragonLab workshop"
+    },
+    {
+      "title": "Training",
+      "text": "We run FPV drone assembly workshops in our own workshop and for students of various educational institutions, and help other volunteer teams set up their own production.",
+      "image": "site/education.webp",
+      "alt": "FPV drone assembly workshop for students"
+    }
+  ],
+  "faq": [
+    {
+      "q": "What drones do we build?",
+      "a": "8–13\" FPV drones (including fiber-optic ones with up to 20 km range), FPV kamikaze planes, FPV bombers, drop systems (including for the Mavic Matrice 4T) and the “Nytka” system, which tangles the propellers of enemy drones."
+    },
+    {
+      "q": "How did DragonLab start?",
+      "a": "From the first days of the full-scale invasion we covered requests from the military, then started 3D-printing parts, and in July 2023 began building FPV drones. The first batch went to the front at the end of 2023."
+    },
+    {
+      "q": "Who are our partners?",
+      "a": "We work together with the Volunteer 3D Printing Workshop and the Galician Guild of Unmanned Aviation. The main recipient of our help is the unmanned systems battalion of the 77th Brigade. We are supported by private donors in Ukraine and abroad, local communities, schools and parishes."
+    },
+    {
+      "q": "How do children take part in the drone war?",
+      "a": "Children help with fundraising, sorting components, assembling frames and flashing firmware, and some already solder and fully assemble drones."
+    },
+    {
+      "q": "Where does the money go?",
+      "a": "On components: electronics, batteries, plastic for 3D printing. We build and hand over everything according to the requests and needs of the military — with no commercial benefit whatsoever."
+    }
+  ],
+  "donate": {
+    "monobankUrl": "https://send.monobank.ua/jar/3DWgdJyh46",
+    "qrImage": "site/monobank-qr.png",
+    "jarName": "DragonLab jar on monobank — accepts any card",
+    "uses": [
+      { "title": "FPV drone components", "text": "Electronics, motors, batteries, plastic for 3D printing." },
+      { "title": "FPV planes", "text": "Materials and electronics for FPV kamikaze planes." },
+      { "title": "Drop systems", "text": "Parts and mechanics for bombers and drop systems." },
+      { "title": "Urgent military requests", "text": "Drone detectors, tires, portable power stations and anything else units urgently need." }
+    ],
+    "collage": [
+      { "image": "site/support-team-plane.webp", "alt": "The DragonLab team with its first large FPV plane in the workshop" },
+      { "image": "site/support-drones.webp", "alt": "Rows of assembled DragonLab FPV drones ready to be handed over" },
+      { "image": "site/planes.webp", "alt": "DragonLab FPV planes before a test flight" },
+      { "image": "site/support-workshop.webp", "alt": "DragonLab volunteers assembling planes in the workshop" },
+      { "image": "news/phone-2025-07-02-drones.webp", "alt": "A boxed batch of DragonLab FPV drones ready to ship" }
+    ]
+  },
+  "social": {
+    "instagram": "https://www.instagram.com/dragonlabteam/",
+    "facebook": "",
+    "email": ""
+  },
+  "partners": [
+    {
+      "name": "Volunteer 3D Printing Workshop",
+      "text": "They 3D-print parts for drones and other military needs.",
+      "url": "https://www.instagram.com/volunteerworkshop/",
+      "platform": "Instagram"
+    },
+    {
+      "name": "Galician Guild of Unmanned Aviation",
+      "text": "An association of volunteers and workshops developing unmanned aviation for the Armed Forces of Ukraine.",
+      "url": "https://www.facebook.com/fvpguild/",
+      "platform": "Facebook"
+    }
+  ]
+}

@@ -1,19 +1,57 @@
-import { useState } from 'react'
-import content from './content/site.json'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import news from './content/news.json'
+import {
+  LANGS,
+  LANG_LABELS,
+  LANG_NAMES,
+  LangContext,
+  applyDocumentLang,
+  detectLang,
+  getStrings,
+  localizeNews,
+  saveLang,
+  syncUrl,
+  useLang,
+} from './i18n.js'
 
 const img = (path) => `${import.meta.env.BASE_URL}img/${path}`
 
 const NAV = [
-  ['#about', 'Про нас'],
-  ['#help', 'Майстерня'],
-  ['#news', 'Новини'],
-  ['#results', 'Результати'],
-  ['#partners', 'Партнери'],
-  ['#faq', 'Питання'],
+  ['#about', 'navAbout'],
+  ['#help', 'navHelp'],
+  ['#news', 'navNews'],
+  ['#results', 'navResults'],
+  ['#partners', 'navPartners'],
+  ['#faq', 'navFaq'],
 ]
 
+function LangSwitch() {
+  const { lang, setLang, t } = useLang()
+  return (
+    <div className="lang-switch" role="group" aria-label={t.langSwitch}>
+      {LANGS.map((code, i) => (
+        <Fragment key={code}>
+          {i > 0 && <span className="lang-switch__sep" aria-hidden="true">·</span>}
+          <button
+            type="button"
+            className={`lang-switch__btn${code === lang ? ' lang-switch__btn--active' : ''}`}
+            aria-pressed={code === lang}
+            aria-label={LANG_NAMES[code]}
+            lang={code}
+            onClick={() => setLang(code)}
+            data-umami-event="lang-switch"
+            data-umami-event-lang={code}
+          >
+            {LANG_LABELS[code]}
+          </button>
+        </Fragment>
+      ))}
+    </div>
+  )
+}
+
 function Header() {
+  const { t } = useLang()
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
   return (
@@ -28,16 +66,17 @@ function Header() {
           className="nav-toggle"
           aria-expanded={open}
           aria-controls="main-nav"
-          aria-label={open ? 'Закрити меню' : 'Відкрити меню'}
+          aria-label={open ? t.menuClose : t.menuOpen}
           onClick={() => setOpen(!open)}
         >
           <span className="nav-toggle__bar" />
           <span className="nav-toggle__bar" />
           <span className="nav-toggle__bar" />
         </button>
-        <nav className="nav" id="main-nav" aria-label="Головне меню">
-          {NAV.map(([href, label]) => <a key={href} href={href} onClick={close}>{label}</a>)}
-          <a href="#contact" className="btn btn--outline" onClick={close} data-umami-event="contact-header">Зв'язатися</a>
+        <nav className="nav" id="main-nav" aria-label={t.mainNav}>
+          {NAV.map(([href, key]) => <a key={href} href={href} onClick={close}>{t[key]}</a>)}
+          <a href="#contact" className="btn btn--outline" onClick={close} data-umami-event="contact-header">{t.contact}</a>
+          <LangSwitch />
         </nav>
       </div>
     </header>
@@ -45,6 +84,7 @@ function Header() {
 }
 
 function Hero() {
+  const { t } = useLang()
   return (
     <section className="hero" id="top">
       <video
@@ -58,27 +98,28 @@ function Hero() {
         aria-hidden="true"
       />
       <div className="container hero__content">
-        <h1>FPV-дрони для захисників України</h1>
-        <p>З перших днів повномасштабного вторгнення волонтерська команда DragonLab допомагає ЗСУ: виготовляє, ретельно тестує і безкоштовно передає дрони на фронт.</p>
-        <a href="#support" className="btn" data-umami-event="support-hero">Підтримати</a>
+        <h1>{t.heroTitle}</h1>
+        <p>{t.heroText}</p>
+        <a href="#support" className="btn" data-umami-event="support-hero">{t.supportBtn}</a>
       </div>
     </section>
   )
 }
 
 function About() {
+  const { t, site } = useLang()
   return (
     <section className="section" id="about">
       <div className="container">
-        <h2>Про нас</h2>
+        <h2>{t.aboutTitle}</h2>
         <div className="grid-2">
-          <img className="photo" src={img('site/team.webp')} alt="Команда DragonLab у майстерні з прапором батальйону" loading="lazy" />
+          <img className="photo" src={img('site/team.webp')} alt={t.aboutPhotoAlt} loading="lazy" />
           <div>
-            <h3>Вітаємо на сторінці DragonLab!</h3>
-            <p>Ми — волонтерська команда з Львівщини з власною майстернею. Допомагаємо ЗСУ з перших днів повномасштабного вторгнення: спершу закривали запити військових, згодом друкували деталі на 3D-принтерах, а з липня 2023 року виготовляємо FPV-дрони. Сьогодні робимо FPV-дрони (зокрема на оптоволокні), FPV-літаки, бомбери, системи скиду та «Нитку». Виготовляємо і передаємо все згідно із запитами військових, без жодної комерційної вигоди. Кожен виріб облітуємо і тестуємо, перш ніж передати військовим.</p>
+            <h3>{t.aboutGreeting}</h3>
+            <p>{t.aboutText}</p>
             <div className="stats">
-              {content.stats.map((s) => (
-                <div key={s.label}>
+              {site.stats.map((s) => (
+                <div key={s.value}>
                   <div className="stat__num">{s.value}</div>
                   <div className="stat__label">{s.label}</div>
                 </div>
@@ -86,36 +127,38 @@ function About() {
             </div>
           </div>
         </div>
-        <div className="banner">Наші дрони рятують життя на фронті</div>
+        <div className="banner">{t.banner}</div>
       </div>
     </section>
   )
 }
 
 function Goals() {
+  const { t, site } = useLang()
   return (
     <section className="section section--accent">
       <div className="container grid-2">
-        <h2>Наша мета проста і водночас важлива:</h2>
-        <ul className="goals">{content.goals.map((g) => <li key={g}>{g}</li>)}</ul>
+        <h2>{t.goalsTitle}</h2>
+        <ul className="goals">{site.goals.map((g) => <li key={g}>{g}</li>)}</ul>
       </div>
     </section>
   )
 }
 
 function Support() {
-  const { monobankUrl, qrImage, jarName, uses = [], collage = [] } = content.donate
+  const { t, site } = useLang()
+  const { monobankUrl, qrImage, jarName, uses = [], collage = [] } = site.donate
   return (
     <section className="section support" id="support">
       <div className="container">
         <div className="support__grid">
           <div className="support__main">
-            <h2>Підтримати</h2>
-            <p className="support__lead"><strong>Допомогти просто!</strong> Ваша підтримка = більше дронів для армії. Кожен донат має значення.</p>
-            <p>Ми виготовляємо і передаємо дрони згідно із запитами та потребами військових, без будь-якої комерційної вигоди.</p>
+            <h2>{t.supportTitle}</h2>
+            <p className="support__lead"><strong>{t.supportLeadStrong}</strong> {t.supportLead}</p>
+            <p>{t.supportNoProfit}</p>
             {uses.length > 0 && (
               <>
-                <h3 className="support__subtitle">На що йдуть кошти</h3>
+                <h3 className="support__subtitle">{t.supportUsesTitle}</h3>
                 <ul className="support__uses">
                   {uses.map((u) => (
                     <li key={u.title}><strong>{u.title}</strong><span>{u.text}</span></li>
@@ -124,12 +167,12 @@ function Support() {
               </>
             )}
             <div className="donate">
-              {qrImage && <img className="donate__qr" src={img(qrImage)} alt="QR-код банки DragonLab на monobank" width="160" height="160" />}
+              {qrImage && <img className="donate__qr" src={img(qrImage)} alt={t.qrAlt} width="160" height="160" />}
               <div className="donate__body">
                 <p className="donate__jar"><strong>{jarName}</strong><br />
                   <a href={monobankUrl} target="_blank" rel="noopener" data-umami-event="donate-link">{monobankUrl.replace('https://', '')}</a></p>
-                <p className="donate__hint">Відскануйте QR-код камерою телефона або натисніть кнопку — можна задонатити з будь-якої картки, не лише monobank.</p>
-                <a className="btn donate__btn" href={monobankUrl} target="_blank" rel="noopener" data-umami-event="donate-button">Задонатити</a>
+                <p className="donate__hint">{t.donateHint}</p>
+                <a className="btn donate__btn" href={monobankUrl} target="_blank" rel="noopener" data-umami-event="donate-button">{t.donateBtn}</a>
               </div>
             </div>
           </div>
@@ -140,8 +183,8 @@ function Support() {
           </div>
         </div>
         <div className="support__stats">
-          {content.stats.map((s) => (
-            <div key={s.label}>
+          {site.stats.map((s) => (
+            <div key={s.value}>
               <div className="support__num">{s.value}</div>
               <div className="stat__label">{s.label}</div>
             </div>
@@ -153,13 +196,14 @@ function Support() {
 }
 
 function Help() {
+  const { t, site } = useLang()
   return (
     <section className="section section--dark" id="help">
       <div className="container">
-        <h2>Що ми робимо</h2>
+        <h2>{t.helpTitle}</h2>
         <div className="cards">
-          {content.help.map((h) => (
-            <article key={h.title} className="card">
+          {site.help.map((h) => (
+            <article key={h.image || h.title} className="card">
               {h.image && <img className="card__img" src={img(h.image)} alt={h.alt || h.title} loading="lazy" />}
               <h3>{h.title}</h3>
               <p>{h.text}</p>
@@ -171,23 +215,23 @@ function Help() {
   )
 }
 
-const fmtDate = (d) =>
-  new Date(d).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' })
-
 function NewsCard({ item }) {
+  const { lang, t, fmtDate } = useLang()
   const [open, setOpen] = useState(false)
+  // untranslated items fall back to Ukrainian: mark their text language for screen readers
+  const textLang = item.lang !== lang ? item.lang : undefined
   return (
     <article className="news-card">
       {item.image && (
-        <img src={import.meta.env.BASE_URL + item.image} alt={item.title} loading="lazy" />
+        <img src={import.meta.env.BASE_URL + item.image} alt={item.title} lang={textLang} loading="lazy" />
       )}
       <div className="news-card__body">
         <time dateTime={item.date}>{fmtDate(item.date)}</time>
-        <h3>{item.title}</h3>
-        <p className={open ? '' : 'clamp'}>{item.text}</p>
+        <h3 lang={textLang}>{item.title}</h3>
+        <p className={open ? '' : 'clamp'} lang={textLang}>{item.text}</p>
         <div className="news-card__actions">
           <button type="button" className="link-btn" onClick={() => setOpen(!open)}>
-            {open ? 'Згорнути' : 'Розгорнути'}
+            {open ? t.collapse : t.expand}
           </button>
           <a href={item.source_url} target="_blank" rel="noopener" data-umami-event="news-source" data-umami-event-id={item.id}>
             {item.platform === 'facebook' ? 'Facebook' : 'Instagram'} ↗
@@ -199,32 +243,34 @@ function NewsCard({ item }) {
 }
 
 function News() {
+  const { lang, t, site } = useLang()
   const [count, setCount] = useState(8)
-  const items = news.slice(0, count)
+  const items = news.slice(0, count).map((n) => localizeNews(n, lang))
   return (
     <section className="section" id="news">
       <div className="container">
-        <h2>Новини</h2>
+        <h2>{t.newsTitle}</h2>
         {items.length > 0 && (
           <div className="news-grid">
             {items.map((n) => <NewsCard key={n.id} item={n} />)}
           </div>
         )}
         {count < news.length && (
-          <p><button type="button" className="btn btn--outline" onClick={() => setCount(count + 8)}>Показати ще</button></p>
+          <p><button type="button" className="btn btn--outline" onClick={() => setCount(count + 8)}>{t.showMore}</button></p>
         )}
-        <p>Більше — в нашому <a href={content.social.instagram} data-umami-event="social-instagram">Instagram</a>.</p>
+        <p>{t.moreBefore}<a href={site.social.instagram} data-umami-event="social-instagram">{t.moreLink}</a>{t.moreAfter}</p>
       </div>
     </section>
   )
 }
 
 function Results() {
+  const { t } = useLang()
   return (
     <section className="section section--dark" id="results">
       <div className="container">
-        <h2>Результати</h2>
-        <p className="results__lead">Дрони DragonLab у роботі: ураження техніки, укриттів і станцій РЕБ ворога. Відео надали пілоти 77-ї бригади.</p>
+        <h2>{t.resultsTitle}</h2>
+        <p className="results__lead">{t.resultsLead}</p>
         <video
           className="results__video"
           src={`${import.meta.env.BASE_URL}video/results.mp4`}
@@ -241,12 +287,13 @@ function Results() {
 }
 
 function Partners() {
+  const { t, site } = useLang()
   return (
     <section className="section section--dark" id="partners">
       <div className="container">
-        <h2>Партнери</h2>
+        <h2>{t.partnersTitle}</h2>
         <div className="cards">
-          {content.partners.map((p) => (
+          {site.partners.map((p) => (
             <a key={p.url} className="card partner" href={p.url} target="_blank" rel="noopener" data-umami-event="partner" data-umami-event-name={p.name}>
               <h3>{p.name}</h3>
               <p>{p.text}</p>
@@ -260,11 +307,12 @@ function Partners() {
 }
 
 function Faq() {
+  const { t, site } = useLang()
   return (
     <section className="section" id="faq">
       <div className="container">
-        <h2>Часті питання</h2>
-        {content.faq.map((f) => (
+        <h2>{t.faqTitle}</h2>
+        {site.faq.map((f) => (
           <details key={f.q}>
             <summary>{f.q}</summary>
             <p>{f.a}</p>
@@ -276,11 +324,12 @@ function Faq() {
 }
 
 function Footer() {
-  const { instagram, facebook, email } = content.social
+  const { t, site } = useLang()
+  const { instagram, facebook, email } = site.social
   return (
     <footer className="footer" id="contact">
       <div className="container footer__inner">
-        <span>© {new Date().getFullYear()} DragonLab. Усі права захищено.</span>
+        <span>© {new Date().getFullYear()} DragonLab. {t.rights}</span>
         <span>
           <a href={instagram} data-umami-event="social-instagram">Instagram</a>
           {facebook && <> · <a href={facebook} data-umami-event="social-facebook">Facebook</a></>}
@@ -292,8 +341,23 @@ function Footer() {
 }
 
 export default function App() {
+  const [lang, setLangState] = useState(detectLang)
+
+  useEffect(() => {
+    applyDocumentLang(lang)
+  }, [lang])
+
+  const value = useMemo(() => {
+    const setLang = (next) => {
+      saveLang(next)
+      syncUrl(next)
+      setLangState(next)
+    }
+    return { ...getStrings(lang), lang, setLang }
+  }, [lang])
+
   return (
-    <>
+    <LangContext.Provider value={value}>
       <Header />
       <main>
         <Hero />
@@ -307,6 +371,6 @@ export default function App() {
         <Faq />
       </main>
       <Footer />
-    </>
+    </LangContext.Provider>
   )
 }

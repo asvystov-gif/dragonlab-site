@@ -6,6 +6,8 @@ Usage: python scripts/build_news.py media/news-draft.json [--originals media/ori
 Draft item: {id, date (YYYY-MM-DD), title, text, image (file in originals or null), source_url, platform}
 Images are converted to WebP (960px wide, metadata stripped) and referenced as "img/news/<name>.webp".
 Items whose id is already in the feed are refreshed (text, image); others with a known source_url are skipped.
+news.json stays Ukrainian-only. EN/PL translations go to web/src/content/news.i18n.json keyed by id;
+items without a translation are shown in Ukrainian on the EN/PL site.
 """
 import argparse
 import json

@@ -1,0 +1,112 @@
+{
+  "stats": [
+    {
+      "value": "1000+",
+      "label": "dronów FPV przekazanych wojsku od początku działalności"
+    },
+    {
+      "value": "40+",
+      "label": "samolotów FPV zbudowanych i przekazanych"
+    },
+    {
+      "value": "270+",
+      "label": "systemów zrzutu w 2026 roku"
+    }
+  ],
+  "goals": [
+    "wyposażać Siły Zbrojne Ukrainy (ZSU) w nowoczesne, wysokiej jakości drony",
+    "wspierać patriotyczne wychowanie młodzieży",
+    "rozwijać wolontariacki ruch produkcji dronów FPV w całej Ukrainie"
+  ],
+  "help": [
+    {
+      "title": "Warsztat",
+      "text": "Własny warsztat w obwodzie lwowskim: drony FPV (w tym światłowodowe o zasięgu do 20 km), samoloty FPV, bombowce, systemy zrzutu i system „Nitka”. Części drukujemy na drukarkach 3D — w samym październiku 2026 roku 1300 uchwytów do systemów zrzutu.",
+      "image": "site/workshop.webp",
+      "alt": "Partia dronów FPV na stole w warsztacie"
+    },
+    {
+      "title": "Testy",
+      "text": "Każdy dron bez wyjątku oblatujemy w terenie: sprawdzamy sterowanie, łączność i obraz na 2 km, lot z ładunkiem 1,5 kg oraz płytkę inicjującą. Testy wychwytują wadliwe części jeszcze w warsztacie — dzięki temu dron nie zawiedzie na misji bojowej.",
+      "image": "site/testing.webp",
+      "alt": "Pomiary eksperymentalnego samolotu w terenie"
+    },
+    {
+      "title": "Pomoc dla ZSU",
+      "text": "Większość naszej pracy to drony, samoloty i systemy zrzutu, ale realizujemy też inne prośby jednostek: tylko w 2026 roku przekazaliśmy co najmniej 17 laptopów, 26 monitorów, 8 tabletów, detektory dronów „Czujka”, stacje ładowania, a także wyposażenie dla ośrodków szkoleniowych, opony, generatory i baterie do radiostacji.",
+      "image": "site/other-help.webp",
+      "alt": "Sprzęt dla jednostek: monitory, laptopy, detektory dronów, stacje ładowania, opony"
+    },
+    {
+      "title": "DragonLab Kids",
+      "text": "Dzieci i nastolatki razem z nami testują płytki inicjujące, pomagają przy oblotach i projektują części. Prowadzimy pokazy w szkołach i na kiermaszach, uczymy latać na symulatorze.",
+      "image": "site/kids.webp",
+      "alt": "Dzieci pomagają w warsztacie DragonLab"
+    },
+    {
+      "title": "Szkolenia",
+      "text": "Prowadzimy warsztaty składania dronów FPV u siebie oraz dla studentów różnych uczelni i szkół, uczymy inne zespoły wolontariuszy, jak uruchomić własną produkcję.",
+      "image": "site/education.webp",
+      "alt": "Warsztaty składania dronów FPV dla studentów"
+    }
+  ],
+  "faq": [
+    {
+      "q": "Jakie drony budujemy?",
+      "a": "Drony FPV 8–13\" (w tym światłowodowe o zasięgu do 20 km), samoloty FPV typu kamikaze, bombowce FPV, systemy zrzutu (m.in. do Mavic Matrice 4T) oraz system „Nitka”, który oplątuje śmigła wrogich dronów."
+    },
+    {
+      "q": "Jak powstał zespół DragonLab?",
+      "a": "Od pierwszych dni pełnoskalowej inwazji realizowaliśmy prośby wojska, potem zaczęliśmy drukować części w 3D, a od lipca 2023 roku budujemy drony FPV. Pierwsza partia trafiła na front pod koniec 2023 roku."
+    },
+    {
+      "q": "Kim są nasi partnerzy?",
+      "a": "Współpracujemy z Wolontariackim Warsztatem Druku 3D i Galicyjską Gildią Lotnictwa Bezzałogowego. Głównym odbiorcą naszej pomocy jest batalion systemów bezzałogowych 77. Brygady. Wspierają nas prywatni darczyńcy w Ukrainie i za granicą, społeczności lokalne, szkoły i parafie."
+    },
+    {
+      "q": "Jak dzieci włączają się w wojnę dronów?",
+      "a": "Dzieci pomagają w zbiórkach, kompletowaniu części, składaniu ram i wgrywaniu oprogramowania, a niektóre już lutują i samodzielnie składają całe drony."
+    },
+    {
+      "q": "Na co idą pieniądze?",
+      "a": "Na komponenty: elektronikę, baterie, filament do druku 3D. Wszystko budujemy i przekazujemy zgodnie z prośbami i potrzebami wojska — bez jakiejkolwiek korzyści komercyjnej."
+    }
+  ],
+  "donate": {
+    "monobankUrl": "https://send.monobank.ua/jar/3DWgdJyh46",
+    "qrImage": "site/monobank-qr.png",
+    "jarName": "Skarbonka DragonLab w monobank — przyjmuje każdą kartę",
+    "uses": [
+      { "title": "Komponenty do dronów FPV", "text": "Elektronika, silniki, baterie, filament do druku 3D." },
+      { "title": "Samoloty FPV", "text": "Materiały i elektronika do samolotów FPV typu kamikaze." },
+      { "title": "Systemy zrzutu", "text": "Części i mechanika do bombowców i systemów zrzutu." },
+      { "title": "Pilne potrzeby wojska", "text": "Detektory dronów, opony, przenośne stacje zasilania i wszystko, czego jednostki pilnie potrzebują." }
+    ],
+    "collage": [
+      { "image": "site/support-team-plane.webp", "alt": "Zespół DragonLab z pierwszym dużym samolotem FPV w warsztacie" },
+      { "image": "site/support-drones.webp", "alt": "Rzędy złożonych dronów FPV DragonLab gotowych do przekazania" },
+      { "image": "site/planes.webp", "alt": "Samoloty FPV DragonLab przed oblotem" },
+      { "image": "site/support-workshop.webp", "alt": "Wolontariusze DragonLab składają samoloty w warsztacie" },
+      { "image": "news/phone-2025-07-02-drones.webp", "alt": "Partia dronów FPV DragonLab w pudełkach, gotowa do wysyłki" }
+    ]
+  },
+  "social": {
+    "instagram": "https://www.instagram.com/dragonlabteam/",
+    "facebook": "",
+    "email": ""
+  },
+  "partners": [
+    {
+      "name": "Wolontariacki Warsztat Druku 3D",
+      "text": "Drukują w 3D części do dronów i na inne potrzeby wojska.",
+      "url": "https://www.instagram.com/volunteerworkshop/",
+      "platform": "Instagram"
+    },
+    {
+      "name": "Galicyjska Gildia Lotnictwa Bezzałogowego",
+      "text": "Stowarzyszenie wolontariuszy i warsztatów rozwijających lotnictwo bezzałogowe dla Sił Zbrojnych Ukrainy.",
+      "url": "https://www.facebook.com/fvpguild/",
+      "platform": "Facebook"
+    }
+  ]
+}
