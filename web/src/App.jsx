@@ -256,7 +256,11 @@ function News() {
           </div>
         )}
         {count < news.length && (
-          <p><button type="button" className="btn btn--outline" onClick={() => setCount(count + 8)}>{t.showMore}</button></p>
+          <p className="news-more">
+            <button type="button" className="btn" data-umami-event="news-more" onClick={() => setCount(count + 8)}>
+              {t.showMore} ({news.length - count})
+            </button>
+          </p>
         )}
         <p>{t.moreBefore}<a href={site.social.instagram} data-umami-event="social-instagram">{t.moreLink}</a>{t.moreAfter}</p>
       </div>
