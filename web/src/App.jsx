@@ -145,9 +145,29 @@ function Goals() {
   )
 }
 
+function PayPal({ user, domain, title, hint, copy, copied, button }) {
+  const [done, setDone] = useState(false)
+  const address = `${user}@${domain}`
+  const onCopy = () => {
+    navigator.clipboard?.writeText(address).then(() => { setDone(true); setTimeout(() => setDone(false), 2000) })
+    window.umami?.track('paypal-copy')
+  }
+  return (
+    <div className="paypal">
+      <p className="paypal__title"><strong>{title}</strong></p>
+      <p className="paypal__hint">{hint}</p>
+      <div className="paypal__row">
+        <code className="paypal__addr">{address}</code>
+        <button type="button" className="btn btn--outline paypal__copy" onClick={onCopy}>{done ? copied : copy}</button>
+      </div>
+      <a className="btn paypal__btn" href="https://www.paypal.com/myaccount/transfer/homepage/pay" target="_blank" rel="noopener" data-umami-event="paypal-open">{button}</a>
+    </div>
+  )
+}
+
 function Support() {
   const { t, site } = useLang()
-  const { monobankUrl, qrImage, jarName, uses = [], collage = [] } = site.donate
+  const { monobankUrl, qrImage, jarName, uses = [], collage = [], paypal } = site.donate
   return (
     <section className="section support" id="support">
       <div className="container">
@@ -175,6 +195,7 @@ function Support() {
                 <a className="btn donate__btn" href={monobankUrl} target="_blank" rel="noopener" data-umami-event="donate-button">{t.donateBtn}</a>
               </div>
             </div>
+            {paypal && <PayPal {...paypal} />}
           </div>
           <div className="collage">
             {collage.map((c, i) => (

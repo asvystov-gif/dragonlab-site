@@ -77,18 +77,54 @@
     "qrImage": "site/monobank-qr.png",
     "jarName": "DragonLab jar on monobank — accepts any card",
     "uses": [
-      { "title": "FPV drone components", "text": "Electronics, motors, batteries, plastic for 3D printing." },
-      { "title": "FPV planes", "text": "Materials and electronics for FPV kamikaze planes." },
-      { "title": "Drop systems", "text": "Parts and mechanics for bombers and drop systems." },
-      { "title": "Urgent military requests", "text": "Drone detectors, tires, portable power stations and anything else units urgently need." }
+      {
+        "title": "FPV drone components",
+        "text": "Electronics, motors, batteries, plastic for 3D printing."
+      },
+      {
+        "title": "FPV planes",
+        "text": "Materials and electronics for FPV kamikaze planes."
+      },
+      {
+        "title": "Drop systems",
+        "text": "Parts and mechanics for bombers and drop systems."
+      },
+      {
+        "title": "Urgent military requests",
+        "text": "Drone detectors, tires, portable power stations and anything else units urgently need."
+      }
     ],
     "collage": [
-      { "image": "site/support-team-plane.webp", "alt": "The DragonLab team with its first large FPV plane in the workshop" },
-      { "image": "site/support-drones.webp", "alt": "Rows of assembled DragonLab FPV drones ready to be handed over" },
-      { "image": "site/planes.webp", "alt": "DragonLab FPV planes before a test flight" },
-      { "image": "site/support-workshop.webp", "alt": "DragonLab volunteers assembling planes in the workshop" },
-      { "image": "news/phone-2025-07-02-drones.webp", "alt": "A boxed batch of DragonLab FPV drones ready to ship" }
-    ]
+      {
+        "image": "site/support-team-plane.webp",
+        "alt": "The DragonLab team with its first large FPV plane in the workshop"
+      },
+      {
+        "image": "site/support-drones.webp",
+        "alt": "Rows of assembled DragonLab FPV drones ready to be handed over"
+      },
+      {
+        "image": "site/planes.webp",
+        "alt": "DragonLab FPV planes before a test flight"
+      },
+      {
+        "image": "site/support-workshop.webp",
+        "alt": "DragonLab volunteers assembling planes in the workshop"
+      },
+      {
+        "image": "news/phone-2025-07-02-drones.webp",
+        "alt": "A boxed batch of DragonLab FPV drones ready to ship"
+      }
+    ],
+    "paypal": {
+      "user": "asvystov",
+      "domain": "gmail.com",
+      "title": "Donate via PayPal",
+      "hint": "Send to this PayPal account:",
+      "copy": "Copy",
+      "copied": "Copied",
+      "button": "Open PayPal"
+    }
   },
   "social": {
     "instagram": "https://www.instagram.com/dragonlabteam/",

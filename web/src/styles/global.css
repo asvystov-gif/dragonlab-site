@@ -108,6 +108,14 @@ summary { cursor: pointer; font-weight: 600; }
 .donate__jar a { word-break: break-all; }
 .donate__hint { font-size: var(--fs-small); color: rgba(242, 245, 244, 0.78); }
 .donate__btn { margin-top: var(--space-1); padding-inline: 2rem; font-size: 1.05rem; background: var(--color-accent-hover); }
+.paypal { margin-top: var(--space-2); padding: var(--space-3); border-radius: calc(var(--radius) * 2); border: 1px solid rgba(3, 25, 27, 0.15); background: #fff; }
+.paypal p { margin: 0 0 var(--space-1); }
+.paypal__hint { font-size: var(--fs-small); }
+.paypal__row { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: center; margin-bottom: var(--space-2); }
+.paypal__addr { font-size: 1rem; padding: 0.4rem 0.6rem; border-radius: var(--radius); background: rgba(3, 25, 27, 0.06); word-break: break-all; }
+.paypal__copy { padding: 0.4rem 0.9rem; color: var(--color-ink); }
+.paypal__btn { background: #0070ba; }
+.paypal__btn:hover, .paypal__btn:focus-visible { background: #005ea6; }
 .donate__btn:hover, .donate__btn:focus-visible { background: #33867c; }
 
 .collage { display: grid; gap: var(--space-1); grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, minmax(0, 1fr)); grid-template-areas: "a a b" "a a c" "d e e"; min-height: 540px; contain: size; /* photos must not stretch the row: height comes from the text column */ }
