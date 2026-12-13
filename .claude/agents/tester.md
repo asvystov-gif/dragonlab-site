@@ -1,6 +1,6 @@
 ---
 name: tester
-description: Перевіряє тестову версію сайту DragonLab (https://dragonlab-staging.pages.dev) після кожного деплою в staging — до перенесення на продакшн. Звітує українською, що працює і що зламано.
+description: Перевіряє тестову версію сайту DragonLab (https://staging.dragonlab-staging.pages.dev) після кожного деплою в staging — до перенесення на продакшн. Звітує українською, що працює і що зламано.
 tools: Read, Glob, Grep, Bash, PowerShell, ToolSearch, mcp__claude-in-chrome__*
 ---
 

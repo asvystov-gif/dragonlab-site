@@ -1,7 +1,7 @@
 name: Deploy staging (Cloudflare Pages, access-protected)
 
 # Every push to the `staging` branch publishes a private test version of the site
-# to https://dragonlab-staging.pages.dev (protected by Cloudflare Access —
+# to https://staging.dragonlab-staging.pages.dev (a preview alias protected by Cloudflare Access —
 # only invited e-mails can open it). Production is untouched.
 
 on:
@@ -42,10 +42,18 @@ jobs:
           # never index the test site
           printf '/*\n  X-Robots-Tag: noindex, nofollow\n' > dist/_headers
           printf 'User-agent: *\nDisallow: /\n' > dist/robots.txt
+      - name: Create Pages project (first run only)
+        if: env.CF_TOKEN != ''
+        continue-on-error: true
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages project create dragonlab-staging --production-branch=main
       - name: Publish to Cloudflare Pages
         if: env.CF_TOKEN != ''
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy web/dist --project-name=dragonlab-staging --branch=main --commit-dirty=true
+          command: pages deploy web/dist --project-name=dragonlab-staging --branch=staging --commit-dirty=true
