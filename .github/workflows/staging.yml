@@ -1,0 +1,51 @@
+name: Deploy staging (Cloudflare Pages, access-protected)
+
+# Every push to the `staging` branch publishes a private test version of the site
+# to https://dragonlab-staging.pages.dev (protected by Cloudflare Access —
+# only invited e-mails can open it). Production is untouched.
+
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      BASE_PATH: /
+    steps:
+      - name: Check Cloudflare secrets
+        if: env.CF_TOKEN == ''
+        run: echo "::warning::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID secrets are not set yet — staging deploy skipped."
+      - uses: actions/checkout@v4
+        if: env.CF_TOKEN != ''
+      - uses: actions/setup-node@v4
+        if: env.CF_TOKEN != ''
+        with:
+          node-version: 20
+      - name: Build
+        if: env.CF_TOKEN != ''
+        working-directory: web
+        run: |
+          npm install
+          npm run build
+          rm -f dist/CNAME
+          # never index the test site
+          printf '/*\n  X-Robots-Tag: noindex, nofollow\n' > dist/_headers
+          printf 'User-agent: *\nDisallow: /\n' > dist/robots.txt
+      - name: Publish to Cloudflare Pages
+        if: env.CF_TOKEN != ''
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy web/dist --project-name=dragonlab-staging --branch=main --commit-dirty=true
