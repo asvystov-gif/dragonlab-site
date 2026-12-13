@@ -24,3 +24,9 @@
 - Фото з фронту — лише ті, що вже публічні в Instagram @dragonlabteam або погоджені командою.
 - Сайт статичний (React + Vite), хостинг GitHub Pages. Бекенду немає.
 - Деталі вимог: `docs/brief.md`. Хостинг і домен: `docs/hosting.md`.
+
+## Середовища (рішення лідера 13.12.2026)
+- **Тестове (staging):** гілка `staging` → https://dragonlab-staging.pages.dev (Cloudflare Pages, закрите Cloudflare Access — лише запрошені e-mail; не індексується). Workflow `.github/workflows/staging.yml`.
+- **Продакшн:** гілка `main` → https://dragonlab.org.ua (GitHub Pages, доступний усім).
+- Усі зміни сайту спершу пушити в `staging`, перевіряти там (агент `tester`), і лише за командою лідера («задеплой на продакшн») переносити в `main`: `git push origin staging:main` (тільки fast-forward) або GitHub → Actions → «Promote staging to production» (ввести `deploy`).
+- Напряму в `main` не пушити, крім термінових виправлень безпеки (OSINT) — з повідомленням лідеру; після цього злити `main` назад у `staging`.
