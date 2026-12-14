@@ -63,8 +63,9 @@ jobs:
           find_db() { $W d1 list --json | jq -r --arg n "$DB_NAME" '.[] | select(.name == $n) | .uuid'; }
           if ! LIST=$($W d1 list --json 2>d1err.txt); then
             cat d1err.txt
-            echo "::error::Cannot list D1 databases. The CLOUDFLARE_API_TOKEN needs the 'Account > D1 > Edit' permission (in addition to 'Cloudflare Pages > Edit')."
-            exit 1
+            echo "::warning::Cannot access D1. Add the 'Account > D1 > Edit' permission to CLOUDFLARE_API_TOKEN. Deploying WITHOUT the merch database (merch section stays hidden)."
+            $W pages deploy dist --project-name=dragonlab-staging --branch=staging --commit-dirty=true
+            exit 0
           fi
           DB_ID=$(echo "$LIST" | jq -r --arg n "$DB_NAME" '.[] | select(.name == $n) | .uuid')
           if [ -z "$DB_ID" ]; then
