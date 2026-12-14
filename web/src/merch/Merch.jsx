@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import './merch.css'
 import { useLang } from '../i18n.js'
 import { fmt, imgUrl, money, readOrder, saveOrder, tr, trLang, useMerch, visibleFor } from './store.jsx'
@@ -291,8 +291,10 @@ function Checkout({ onPrivacy }) {
   const [errors, setErrors] = useState({})
   const [busy, setBusy] = useState(false)
   const [fail, setFail] = useState('')
+  const placed = useRef(false)
   useEffect(() => {
-    if (!lines.length) window.location.hash = '#/cart'
+    // after a successful order the cart is cleared — don't bounce to the empty cart
+    if (!lines.length && !placed.current) window.location.hash = '#/cart'
   }, [lines.length])
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
 
@@ -338,8 +340,9 @@ function Checkout({ onPrivacy }) {
       }
       saveOrder({ code: data.code, total: data.total, name: f.name.trim().split(/\s+/)[0], email: data.emailCopy ? f.email.trim() : '' })
       window.umami?.track('merch-order', { total: data.total })
-      clear()
+      placed.current = true
       window.location.hash = '#/order'
+      clear()
     } catch {
       setFail(m.errGeneric)
     } finally {
