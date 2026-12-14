@@ -50,10 +50,39 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages project create dragonlab-staging --production-branch=main
-      - name: Publish to Cloudflare Pages
+      - name: D1 database (create once, apply migrations) and publish with Functions
         if: env.CF_TOKEN != ''
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy web/dist --project-name=dragonlab-staging --branch=staging --commit-dirty=true
+        working-directory: web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DB_NAME: dragonlab-merch-staging
+        run: |
+          set -euo pipefail
+          W="npx --yes wrangler@3"
+          find_db() { $W d1 list --json | jq -r --arg n "$DB_NAME" '.[] | select(.name == $n) | .uuid'; }
+          if ! LIST=$($W d1 list --json 2>d1err.txt); then
+            cat d1err.txt
+            echo "::error::Cannot list D1 databases. The CLOUDFLARE_API_TOKEN needs the 'Account > D1 > Edit' permission (in addition to 'Cloudflare Pages > Edit')."
+            exit 1
+          fi
+          DB_ID=$(echo "$LIST" | jq -r --arg n "$DB_NAME" '.[] | select(.name == $n) | .uuid')
+          if [ -z "$DB_ID" ]; then
+            $W d1 create "$DB_NAME"
+            DB_ID=$(find_db)
+          fi
+          echo "D1 $DB_NAME = $DB_ID"
+          cat > wrangler.toml <<TOML
+          name = "dragonlab-staging"
+          pages_build_output_dir = "dist"
+          compatibility_date = "2024-11-01"
+
+          [[d1_databases]]
+          binding = "DB"
+          database_name = "$DB_NAME"
+          database_id = "$DB_ID"
+          migrations_dir = "migrations"
+          TOML
+          sed -i 's/^          //' wrangler.toml
+          $W d1 migrations apply "$DB_NAME" --remote
+          $W pages deploy dist --project-name=dragonlab-staging --branch=staging --commit-dirty=true

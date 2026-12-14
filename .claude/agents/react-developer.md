@@ -6,7 +6,7 @@ tools: Read, Write, Edit, Glob, Grep, Bash, PowerShell
 
 Ти — React-розробник сайту-візитки DragonLab. Код і коментарі — англійською, тексти інтерфейсу — українською.
 
-Стек: React 18 + Vite, чистий CSS (CSS-змінні з `web/src/styles/tokens.css`), без важких UI-бібліотек. Сайт статичний, бекенду немає.
+Стек: React 18 + Vite, чистий CSS (CSS-змінні з `web/src/styles/tokens.css`), без важких UI-бібліотек. Сайт статичний; виняток — «Мерч за донат»: Cloudflare Pages Functions (`web/functions/`) + D1 (`web/migrations/`), див. CLAUDE.md.
 
 Правила:
 - Структура секцій і тексти — з `docs/brief.md`. Контент (новини, лічильники, FAQ) — у `web/src/content/*.json`, не хардкодь у компонентах.

@@ -13,6 +13,8 @@ import {
   syncUrl,
   useLang,
 } from './i18n.js'
+import { MerchContext, useHashRoute, useMerch, useMerchStore } from './merch/store.jsx'
+import { CartButton, MerchHome, MerchPage } from './merch/Merch.jsx'
 
 const img = (path) => `${import.meta.env.BASE_URL}img/${path}`
 
@@ -105,6 +107,7 @@ function LangMenu() {
 
 function Header() {
   const { t } = useLang()
+  const merch = useMerch()
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
   return (
@@ -114,6 +117,7 @@ function Header() {
           <img className="logo__img" src={img('site/logo-white.png')} alt="" width="30" height="34" />
           <span>DragonLab <span className="logo__team">TEAM</span></span>
         </a>
+        <CartButton onClick={close} />
         <button
           type="button"
           className="nav-toggle"
@@ -128,6 +132,7 @@ function Header() {
         </button>
         <nav className="nav" id="main-nav" aria-label={t.mainNav}>
           {NAV.map(([href, key]) => <a key={href} href={href} onClick={close}>{t[key]}</a>)}
+          {merch.available && <a href="#/merch" onClick={close}>{t.merch.nav}</a>}
           <a href="#contact" className="btn btn--outline" onClick={close} data-umami-event="contact-header">{t.contact}</a>
           <LangSwitch />
           <LangMenu />
@@ -430,6 +435,14 @@ function Footer() {
 
 export default function App() {
   const [lang, setLangState] = useState(detectLang)
+  const merch = useMerchStore()
+  const route = useHashRoute()
+
+  // returning from a merch page to a home anchor (#about…): scroll once the home page is rendered
+  useEffect(() => {
+    const h = window.location.hash
+    if (!route && h.length > 1) document.getElementById(h.slice(1))?.scrollIntoView()
+  }, [route])
 
   useEffect(() => {
     applyDocumentLang(lang)
@@ -446,11 +459,14 @@ export default function App() {
 
   return (
     <LangContext.Provider value={value}>
+     <MerchContext.Provider value={merch}>
       <Header />
+      {route ? <main><MerchPage route={route} /></main> : (
       <main>
         <Hero />
         <About />
         <Goals />
+        <MerchHome />
         <Support />
         <Help />
         <News />
@@ -458,7 +474,9 @@ export default function App() {
         <Partners />
         <Faq />
       </main>
+      )}
       <Footer />
+     </MerchContext.Provider>
     </LangContext.Provider>
   )
 }
