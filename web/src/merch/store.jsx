@@ -69,7 +69,7 @@ export function useMerchStore() {
     let alive = true
     fetch('/api/catalog', { headers: { accept: 'application/json' } })
       .then((r) => (r.ok && (r.headers.get('content-type') || '').includes('json') ? r.json() : null))
-      .then((d) => alive && setCatalog(d && Array.isArray(d.items) ? d : false))
+      .then((d) => alive && setCatalog(d && d.enabled !== false && Array.isArray(d.items) ? d : false))
       .catch(() => alive && setCatalog(false))
     return () => {
       alive = false

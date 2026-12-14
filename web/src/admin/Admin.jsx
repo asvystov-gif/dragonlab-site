@@ -476,9 +476,21 @@ function Orders({ orders, collections, reload, toast }) {
 
 function Settings({ toast }) {
   const [emails, setEmails] = useState('')
+  const [enabled, setEnabled] = useState(null)
   useEffect(() => {
-    api('settings').then((s) => setEmails(s.notify_emails.join('\n'))).catch((e) => toast(e.message, true))
+    api('settings')
+      .then((s) => { setEmails(s.notify_emails.join('\n')); setEnabled(s.merch_enabled) })
+      .catch((e) => toast(e.message, true))
   }, [toast])
+  const toggle = async (v) => {
+    try {
+      await api('settings', { method: 'PUT', body: { merch_enabled: v } })
+      setEnabled(v)
+      toast(v ? 'Мерч увімкнено на сайті' : 'Мерч вимкнено на сайті')
+    } catch (e) {
+      toast(e.message, true)
+    }
+  }
   const save = async () => {
     try {
       await api('settings', { method: 'PUT', body: { notify_emails: emails } })
@@ -490,6 +502,15 @@ function Settings({ toast }) {
   return (
     <>
       <div className="topbar"><h1>Налаштування</h1></div>
+      <div className="acard" style={{ maxWidth: 560, marginBottom: 16 }}>
+        <label style={{ display: 'flex', gap: 10, alignItems: 'center', fontWeight: 600, cursor: 'pointer' }}>
+          <input type="checkbox" checked={!!enabled} disabled={enabled === null} onChange={(e) => toggle(e.target.checked)} style={{ width: 20, height: 20 }} />
+          Мерч на сайті {enabled === null ? '' : enabled ? '— увімкнено' : '— вимкнено'}
+        </label>
+        <div className="hint" style={{ marginTop: 8 }}>
+          Коли вимкнено, відвідувачі не бачать пункту «Мерч», кошика й блоку на головній, а нові замовлення не приймаються. Адмінка й наявні замовлення працюють як завжди. Зміна видна на сайті протягом ~1 хвилини.
+        </div>
+      </div>
       <div className="acard" style={{ maxWidth: 560 }}>
         <div className="field">
           <label>E-mail для сповіщень про нові замовлення (по одному в рядку)</label>
@@ -506,6 +527,11 @@ const TABS = [['items', 'Речі'], ['collections', 'Колекції'], ['top'
 
 export default function Admin() {
   const [tab, setTab] = useState(() => (window.location.hash.slice(1) || 'items'))
+  useEffect(() => {
+    const onHash = () => setTab(window.location.hash.slice(1) || 'items')
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
   const [me, setMe] = useState(null)
   const [data, setData] = useState(null)
   const [orders, setOrders] = useState([])

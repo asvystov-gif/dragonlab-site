@@ -1,7 +1,10 @@
 // GET /api/catalog — public merch catalog: collections, active items, top-5 per site language.
-import { json, parseJson } from '../../server/lib.js'
+import { json, parseJson, getSetting } from '../../server/lib.js'
 
 export async function onRequestGet({ env }) {
+  // the whole merch feature can be switched off in admin → settings
+  if ((await getSetting(env, 'merch_enabled', true)) === false)
+    return json({ enabled: false, collections: [], items: [], top: {} }, 200, { 'cache-control': 'public, max-age=60' })
   const [colls, items, top] = await env.DB.batch([
     env.DB.prepare('SELECT id, name, sort FROM collections ORDER BY sort, id'),
     env.DB.prepare(
@@ -27,6 +30,7 @@ export async function onRequestGet({ env }) {
         image: i.image_id || null,
       })),
       top: topByLang,
+      enabled: true,
     },
     200,
     { 'cache-control': 'public, max-age=60' },

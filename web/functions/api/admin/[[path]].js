@@ -189,8 +189,11 @@ export async function onRequest({ request, env, params }) {
 
   // ---------- settings ----------
   if (res === 'settings') {
-    if (method === 'GET') return json({ notify_emails: await getSetting(env, 'notify_emails', []) })
+    if (method === 'GET')
+      return json({ notify_emails: await getSetting(env, 'notify_emails', []), merch_enabled: (await getSetting(env, 'merch_enabled', true)) !== false })
     if (method === 'PUT') {
+      if (typeof body.merch_enabled === 'boolean') await setSetting(env, 'merch_enabled', body.merch_enabled)
+      if (body.notify_emails === undefined) return json({ ok: true })
       const list = (Array.isArray(body.notify_emails) ? body.notify_emails : String(body.notify_emails || '').split(/[,;\s]+/))
         .map((s) => clean(s, 160).toLowerCase())
         .filter(Boolean)

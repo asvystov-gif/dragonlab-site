@@ -23,6 +23,7 @@ async function rateLimited(env, request) {
 }
 
 export async function onRequestPost({ request, env }) {
+  if ((await getSetting(env, 'merch_enabled', true)) === false) return error(403, 'merch_disabled')
   let body
   try {
     body = await request.json()
