@@ -167,3 +167,11 @@
   .checkout, .merch-done__box { padding: var(--space-3) var(--space-2); }
   .order-code { font-size: 2rem; }
 }
+
+/* UI audit 16.12.2026 */
+@media (max-width: 600px) {
+  .chips { scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .steps { gap: 0.4rem 0.75rem; font-size: 0.8rem; }
+  .steps b { margin-right: 0.25rem; }
+}
