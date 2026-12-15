@@ -476,10 +476,11 @@ function Orders({ orders, collections, reload, toast }) {
 
 function Settings({ toast }) {
   const [emails, setEmails] = useState('')
+  const [contact, setContact] = useState('')
   const [enabled, setEnabled] = useState(null)
   useEffect(() => {
     api('settings')
-      .then((s) => { setEmails(s.notify_emails.join('\n')); setEnabled(s.merch_enabled) })
+      .then((s) => { setEmails(s.notify_emails.join('\n')); setContact((s.contact_emails || []).join('\n')); setEnabled(s.merch_enabled) })
       .catch((e) => toast(e.message, true))
   }, [toast])
   const toggle = async (v) => {
@@ -493,7 +494,7 @@ function Settings({ toast }) {
   }
   const save = async () => {
     try {
-      await api('settings', { method: 'PUT', body: { notify_emails: emails } })
+      await api('settings', { method: 'PUT', body: { notify_emails: emails, contact_emails: contact } })
       toast('Збережено')
     } catch (e) {
       toast(e.data?.emails ? `Неправильні адреси: ${e.data.emails.join(', ')}` : e.message, true)
@@ -515,6 +516,10 @@ function Settings({ toast }) {
         <div className="field">
           <label>E-mail для сповіщень про нові замовлення (по одному в рядку)</label>
           <textarea className="input" rows="4" value={emails} onChange={(e) => setEmails(e.target.value)} />
+        </div>
+        <div className="field">
+          <label>E-mail для повідомлень з форми «Зв'язатися» (по одному в рядку)</label>
+          <textarea className="input" rows="3" value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Порожньо — ті самі адреси, що й для замовлень" />
           <div className="hint">Лист надсилається через Resend. Якщо ключ RESEND_API_KEY не налаштований, замовлення зберігаються, але листи не йдуть.</div>
         </div>
         <button type="button" className="btn" onClick={save}>Зберегти</button>

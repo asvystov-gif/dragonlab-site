@@ -165,3 +165,20 @@ summary { cursor: pointer; font-weight: 600; }
 /* Results video */
 .results__lead { max-width: 44rem; }
 .results__video { width: 100%; max-width: 960px; aspect-ratio: 16 / 9; display: block; margin-top: var(--space-3); border-radius: var(--radius); background: #000; }
+
+/* contact form dialog */
+.contact-form { position: relative; width: min(34rem, 100%); }
+.contact-form__x { position: absolute; top: 8px; right: 12px; border: 0; background: none; font-size: 1.8rem; line-height: 1; cursor: pointer; color: inherit; }
+.contact-form__lead { margin-top: 0; }
+.cf-field { display: block; font-weight: 600; margin-bottom: var(--space-2); }
+.cf-field input, .cf-field textarea { display: block; width: 100%; margin-top: 6px; padding: 0.6rem 0.75rem; font: inherit; font-weight: 400; border: 1px solid #c9d3d1; border-radius: var(--radius); }
+.cf-field input:focus, .cf-field textarea:focus { outline: 2px solid var(--color-accent); border-color: var(--color-accent); }
+.cf-field .is-bad { border-color: #c0392b; }
+.cf-err { color: #c0392b; }
+.cf-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.contact-form__note { font-size: var(--fs-small); color: #5b6b69; }
+
+/* tighter rhythm: same-colour sections that follow each other don't double the gap */
+.section { padding-block: 3.5rem; }
+#merch + #support, #results + #partners { padding-top: 0; }
+@media (max-width: 860px) { .section { padding-block: 2.5rem; } }

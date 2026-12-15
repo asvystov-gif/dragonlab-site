@@ -190,9 +190,16 @@ export async function onRequest({ request, env, params }) {
   // ---------- settings ----------
   if (res === 'settings') {
     if (method === 'GET')
-      return json({ notify_emails: await getSetting(env, 'notify_emails', []), merch_enabled: (await getSetting(env, 'merch_enabled', true)) !== false })
+      return json({ notify_emails: await getSetting(env, 'notify_emails', []), contact_emails: await getSetting(env, 'contact_emails', null), merch_enabled: (await getSetting(env, 'merch_enabled', true)) !== false })
     if (method === 'PUT') {
       if (typeof body.merch_enabled === 'boolean') await setSetting(env, 'merch_enabled', body.merch_enabled)
+      if (body.contact_emails !== undefined) {
+        const cl = String(Array.isArray(body.contact_emails) ? body.contact_emails.join(',') : body.contact_emails || '')
+          .split(/[,;\s]+/).map((x) => clean(x, 160).toLowerCase()).filter(Boolean)
+        const badc = cl.filter((x) => !EMAIL_RE.test(x))
+        if (badc.length) return json({ error: 'bad_email', emails: badc }, 400)
+        await setSetting(env, 'contact_emails', cl.length ? [...new Set(cl)].slice(0, 20) : null)
+      }
       if (body.notify_emails === undefined) return json({ ok: true })
       const list = (Array.isArray(body.notify_emails) ? body.notify_emails : String(body.notify_emails || '').split(/[,;\s]+/))
         .map((s) => clean(s, 160).toLowerCase())

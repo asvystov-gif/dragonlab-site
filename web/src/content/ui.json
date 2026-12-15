@@ -139,6 +139,19 @@
       ],
       "close": "Закрити",
       "barCart": "Кошик →"
+    },
+    "contactForm": {
+      "title": "Напишіть нам",
+      "lead": "Питання, пропозиція співпраці чи запит від підрозділу — відповімо на вашу пошту.",
+      "name": "Ім'я",
+      "message": "Повідомлення",
+      "send": "Надіслати",
+      "sending": "Надсилаємо…",
+      "done": "Дякуємо! Повідомлення надіслано, ми відповімо найближчим часом.",
+      "fail": "Не вдалося надіслати. Спробуйте ще раз або напишіть нам:",
+      "fix": "Заповніть, будь ласка, виділені поля.",
+      "close": "Закрити",
+      "note": "Ваші дані використовуються лише для відповіді на це повідомлення."
     }
   },
   "en": {
@@ -281,6 +294,19 @@
       ],
       "close": "Close",
       "barCart": "Cart →"
+    },
+    "contactForm": {
+      "title": "Write to us",
+      "lead": "A question, a partnership proposal or a request from a unit — we'll reply to your e-mail.",
+      "name": "Name",
+      "message": "Message",
+      "send": "Send",
+      "sending": "Sending…",
+      "done": "Thank you! Your message has been sent, we'll get back to you soon.",
+      "fail": "Couldn't send it. Please try again or write to us:",
+      "fix": "Please fill in the highlighted fields.",
+      "close": "Close",
+      "note": "Your details are used only to reply to this message."
     }
   },
   "pl": {
@@ -423,6 +449,19 @@
       ],
       "close": "Zamknij",
       "barCart": "Koszyk →"
+    },
+    "contactForm": {
+      "title": "Napisz do nas",
+      "lead": "Pytanie, propozycja współpracy lub prośba od jednostki — odpowiemy na Twój e-mail.",
+      "name": "Imię",
+      "message": "Wiadomość",
+      "send": "Wyślij",
+      "sending": "Wysyłamy…",
+      "done": "Dziękujemy! Wiadomość została wysłana, wkrótce odpowiemy.",
+      "fail": "Nie udało się wysłać. Spróbuj ponownie lub napisz do nas:",
+      "fix": "Uzupełnij zaznaczone pola.",
+      "close": "Zamknij",
+      "note": "Twoje dane służą wyłącznie do odpowiedzi na tę wiadomość."
     }
   },
   "de": {
@@ -565,6 +604,19 @@
       ],
       "close": "Schließen",
       "barCart": "Warenkorb →"
+    },
+    "contactForm": {
+      "title": "Schreiben Sie uns",
+      "lead": "Eine Frage, ein Kooperationsangebot oder eine Anfrage einer Einheit — wir antworten an Ihre E-Mail-Adresse.",
+      "name": "Name",
+      "message": "Nachricht",
+      "send": "Senden",
+      "sending": "Wird gesendet…",
+      "done": "Vielen Dank! Ihre Nachricht wurde gesendet, wir melden uns bald.",
+      "fail": "Senden fehlgeschlagen. Bitte versuchen Sie es erneut oder schreiben Sie uns:",
+      "fix": "Bitte füllen Sie die markierten Felder aus.",
+      "close": "Schließen",
+      "note": "Ihre Angaben werden nur zur Beantwortung dieser Nachricht verwendet."
     }
   },
   "ga": {
@@ -707,6 +759,19 @@
       ],
       "close": "Dún",
       "barCart": "Cairt →"
+    },
+    "contactForm": {
+      "title": "Scríobh chugainn",
+      "lead": "Ceist, tairiscint comhoibrithe nó iarratas ó aonad — freagróimid chuig do ríomhphost.",
+      "name": "Ainm",
+      "message": "Teachtaireacht",
+      "send": "Seol",
+      "sending": "Á sheoladh…",
+      "done": "Go raibh maith agat! Seoladh do theachtaireacht, freagróimid go luath.",
+      "fail": "Theip ar an seoladh. Bain triail eile as nó scríobh chugainn:",
+      "fix": "Líon isteach na réimsí aibhsithe, le do thoil.",
+      "close": "Dún",
+      "note": "Ní úsáidtear do shonraí ach chun an teachtaireacht seo a fhreagairt."
     }
   }
 }

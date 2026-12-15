@@ -15,6 +15,7 @@ import {
 } from './i18n.js'
 import { MerchContext, useHashRoute, useMerch, useMerchStore } from './merch/store.jsx'
 import { CartButton, MerchHome, MerchPage } from './merch/Merch.jsx'
+import ContactForm from './ContactForm.jsx'
 
 const img = (path) => `${import.meta.env.BASE_URL}img/${path}`
 
@@ -109,6 +110,7 @@ function Header() {
   const { t } = useLang()
   const merch = useMerch()
   const [open, setOpen] = useState(false)
+  const [contactOpen, setContactOpen] = useState(false)
   const close = () => setOpen(false)
   return (
     <header className={`header${open ? ' header--open' : ''}`}>
@@ -133,11 +135,12 @@ function Header() {
         <nav className="nav" id="main-nav" aria-label={t.mainNav}>
           {NAV.map(([href, key]) => <a key={href} href={href} onClick={close}>{t[key]}</a>)}
           {merch.available && <a href="#/merch" onClick={close}>{t.merch.nav}</a>}
-          <a href="#contact" className="btn btn--outline" onClick={close} data-umami-event="contact-header">{t.contact}</a>
+          <a href="#contact" className="btn btn--outline" onClick={(e) => { close(); e.preventDefault(); setContactOpen(true) }} data-umami-event="contact-header">{t.contact}</a>
           <LangSwitch />
           <LangMenu />
         </nav>
       </div>
+      {contactOpen && <ContactForm onClose={() => setContactOpen(false)} />}
     </header>
   )
 }
