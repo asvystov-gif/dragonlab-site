@@ -11,6 +11,17 @@ type State = 'ready' | 'flying' | 'hit' | 'crashed';
 const STEP = 1 / 240;
 const MIN_HIT_SPEED = 5;        // m/s: slower contact does not count as a strike
 const BEST_KEY = 'dragonlab-fpv-best';
+const ROUNDS = targetsData.rounds as TargetDef[];
+
+/** Best score is kept per round; round 1 also reads the key used before rounds existed. */
+const bestFor = (round: number) =>
+  Number(localStorage.getItem(`${BEST_KEY}-r${round}`) || (round === 1 ? localStorage.getItem(BEST_KEY) : 0) || 0);
+
+/** Round from the page address (?round=N), clamped to the existing rounds. */
+function roundFromUrl() {
+  const n = Number(new URLSearchParams(location.search).get('round'));
+  return Number.isInteger(n) && n >= 1 && n <= ROUNDS.length ? n : 1;
+}
 
 export class Game {
   private renderer: THREE.WebGLRenderer;
@@ -21,14 +32,14 @@ export class Game {
   private input: Input;
   private osd = new Osd();
   private target!: Target;
-  private def: TargetDef = targetsData.rounds[0] as TargetDef;
+  private def: TargetDef = ROUNDS[roundFromUrl() - 1];
 
   private state: State = 'ready';
   private flightTime = 0;
   private targetTime = 0;       // starts when the drone leaves the ground
   private airborne = false;
   private score = 0;
-  private best = Number(localStorage.getItem(BEST_KEY) || 0);
+  private best = bestFor(roundFromUrl());
   private message = '';
   private resultHtml = '';
   private resultAt = 0;
@@ -85,7 +96,24 @@ export class Game {
     this.input.roll = this.input.pitch = 0;
   }
 
+  /** Switch to another round (works from the menu and in flight); progress of the current attempt is dropped. */
+  private setRound(n: number) {
+    n = Math.max(1, Math.min(ROUNDS.length, n));
+    if (n === this.def.round) return;
+    this.def = ROUNDS[n - 1];
+    this.best = bestFor(n);
+    this.score = 0;
+    const url = new URL(location.href);
+    url.searchParams.set('round', String(n));
+    history.replaceState(null, '', url);
+    this.reset();
+  }
+
   private onKey(code: string) {
+    const digit = /^Digit([1-8])$/.exec(code);
+    if (digit) { this.setRound(Number(digit[1])); return; }
+    if (code === 'BracketLeft') { this.setRound(this.def.round - 1); return; }
+    if (code === 'BracketRight') { this.setRound(this.def.round + 1); return; }
     if (code === 'KeyR') { this.reset(); if (!this.input.locked) this.renderer.domElement.requestPointerLock(); return; }
     if (!this.input.locked) return;
     if (code === 'KeyM') this.drone.toggleMode();
@@ -152,7 +180,7 @@ export class Game {
     this.state = 'crashed'; this.drone.armed = false;
     this.message = reason; this.resultAt = performance.now() + 900;
     this.resultHtml = `<h1>ДРОН ВТРАЧЕНО</h1><p>${reason}</p>
-      <p><kbd>R</kbd> — спробувати ще раз</p>`;
+      <p><kbd>R</kbd> — спробувати ще раз · <kbd>1</kbd>–<kbd>8</kbd> або <kbd>[</kbd> <kbd>]</kbd> — інший раунд</p>`;
   }
 
   private finishHit() {
@@ -162,7 +190,7 @@ export class Game {
     const batBonus = Math.round(d.battery.fraction * 100 * 2);
     this.score = def.base + timeBonus + batBonus;
     const isBest = this.score > this.best;
-    if (isBest) { this.best = this.score; localStorage.setItem(BEST_KEY, String(this.best)); }
+    if (isBest) { this.best = this.score; localStorage.setItem(`${BEST_KEY}-r${def.round}`, String(this.best)); }
     this.target.destroy();
     this.spawnExplosion(d.pos);
     this.message = 'ЦІЛЬ УРАЖЕНО';
@@ -177,7 +205,7 @@ export class Game {
         <tr><td>Бонус за батарею</td><td>+${batBonus}</td></tr>
         <tr><td><b>Разом</b></td><td><b>${this.score}</b>${isBest ? ' — новий рекорд!' : ''}</td></tr>
       </table>
-      <p><kbd>R</kbd> — ще раз</p>
+      <p><kbd>R</kbd> — ще раз · <kbd>1</kbd>–<kbd>8</kbd> або <kbd>[</kbd> <kbd>]</kbd> — інший раунд</p>
       <p>Подобається? <a href="../#support">Підтримайте справжні дрони DragonLab</a></p>`;
   }
 
@@ -229,7 +257,7 @@ export class Game {
       mode: d.mode === 'angle' ? 'СТАБ' : 'АКРО', armed: d.armed, flightTime: this.flightTime, targetTime: this.targetTime,
       voltage: d.battery.voltage, mah: d.battery.usedMah, throttle: d.throttle, speedKmh: d.speed * 3.6,
       alt: Math.max(0, d.pos.y - DRONE_REST_Y), lq: Math.max(25, 100 - fromStart / 12),
-      roll: att.roll, pitch: att.pitch, score: this.score, round: this.def.round, best: this.best,
+      roll: att.roll, pitch: att.pitch, score: this.score, round: this.def.round, roundName: this.def.name.toUpperCase() + (this.def.round > 1 ? ' [МАКЕТ]' : ''), best: this.best,
       targetDist: dist, targetBearing: { x: bx, y: by, onScreen }, warnings, message,
     });
   }
@@ -250,6 +278,7 @@ export class Game {
           <tr><td><kbd>Пробіл</kbd></td><td>арм (старт); повторно — дизарм</td></tr>
           <tr><td><kbd>M</kbd></td><td>режим: стабілізація / акро</td></tr>
           <tr><td><kbd>R</kbd></td><td>почати раунд заново</td></tr>
+          <tr><td><kbd>1</kbd>–<kbd>8</kbd>, <kbd>[</kbd> <kbd>]</kbd></td><td>перейти до іншого раунду</td></tr>
           <tr><td><kbd>Esc</kbd></td><td>пауза</td></tr>
         </table>
         <p><b>Клацніть, щоб почати</b></p>`);
