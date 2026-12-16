@@ -1,0 +1,13 @@
+{
+  "_comment": "Owner: game-designer. Round 1 is playable; the rest is the planned progression (see docs/game-design.md).",
+  "rounds": [
+    { "round": 1, "id": "jeep",      "name": "Джип",                "base": 100,  "normTimeSec": 60, "marking": "Z", "moving": false },
+    { "round": 2, "id": "truck",     "name": "Військова вантажівка", "base": 150,  "normTimeSec": 70, "marking": "Z", "moving": true },
+    { "round": 3, "id": "motorbike", "name": "Мотоцикл",            "base": 200,  "normTimeSec": 70, "marking": "Z", "moving": true },
+    { "round": 4, "id": "infantry",  "name": "Штурмова група",      "base": 250,  "normTimeSec": 80, "marking": "Z", "moving": true },
+    { "round": 5, "id": "ifv",       "name": "БМП",                 "base": 350,  "normTimeSec": 90, "marking": "Z", "moving": true },
+    { "round": 6, "id": "tank",      "name": "Танк",                "base": 500,  "normTimeSec": 100, "marking": "Z", "moving": true },
+    { "round": 7, "id": "launcher",  "name": "Ракетна установка",   "base": 700,  "normTimeSec": 110, "marking": "Z", "moving": false },
+    { "round": 8, "id": "helicopter", "name": "Гелікоптер",         "base": 1000, "normTimeSec": 120, "marking": "Z", "moving": true }
+  ]
+}

@@ -1,0 +1,258 @@
+import * as THREE from 'three';
+import { Drone, CAMERA_TILT, DRONE_RADIUS, DRONE_REST_Y } from '../flight/drone';
+import { Input } from '../flight/input';
+import { World } from '../world/world';
+import { Target, type TargetDef } from '../targets/target';
+import { Osd } from '../osd/osd';
+import targetsData from '../data/targets.json';
+
+type State = 'ready' | 'flying' | 'hit' | 'crashed';
+
+const STEP = 1 / 240;
+const MIN_HIT_SPEED = 5;        // m/s: slower contact does not count as a strike
+const BEST_KEY = 'dragonlab-fpv-best';
+
+export class Game {
+  private renderer: THREE.WebGLRenderer;
+  private scene = new THREE.Scene();
+  private camera = new THREE.PerspectiveCamera(100, 1, 0.1, 1500);
+  private world: World;
+  private drone = new Drone();
+  private input: Input;
+  private osd = new Osd();
+  private target!: Target;
+  private def: TargetDef = targetsData.rounds[0] as TargetDef;
+
+  private state: State = 'ready';
+  private flightTime = 0;
+  private targetTime = 0;       // starts when the drone leaves the ground
+  private airborne = false;
+  private score = 0;
+  private best = Number(localStorage.getItem(BEST_KEY) || 0);
+  private message = '';
+  private resultHtml = '';
+  private resultAt = 0;
+  private explosion?: THREE.Mesh;
+  private explosionAge = 0;
+  private flash?: THREE.PointLight;
+  private startPos = new THREE.Vector3(0, DRONE_REST_Y, 0);
+  private acc = 0;
+  private last = performance.now();
+  private tiltQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(CAMERA_TILT, 0, 0));
+
+  constructor(host: HTMLElement) {
+    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    host.appendChild(this.renderer.domElement);
+    this.world = new World(this.scene);
+    this.input = new Input(this.renderer.domElement);
+    this.input.onKeyPress((c) => this.onKey(c));
+    this.osd.panel.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('a')) return;
+      if (!this.input.locked && this.state !== 'hit' && this.state !== 'crashed') this.renderer.domElement.requestPointerLock();
+    });
+    window.addEventListener('resize', () => this.resize());
+    this.resize();
+    this.reset();
+    this.renderer.setAnimationLoop(() => this.frame());
+  }
+
+  private resize() {
+    this.renderer.setSize(innerWidth, innerHeight);
+    this.camera.aspect = innerWidth / innerHeight;
+    this.camera.updateProjectionMatrix();
+  }
+
+  private reset() {
+    this.state = 'ready'; this.flightTime = 0; this.targetTime = 0; this.airborne = false;
+    this.message = ''; this.resultHtml = '';
+    if (this.target) this.scene.remove(this.target.group);
+    if (this.explosion) { this.scene.remove(this.explosion); this.explosion = undefined; }
+    if (this.flash) { this.scene.remove(this.flash); this.flash = undefined; }
+
+    this.target = new Target(this.def);
+    const side = (Math.random() - 0.5) * 70;
+    const dist = 120 + Math.random() * 50;
+    this.target.position.set(side, 0, -dist);
+    this.target.group.rotation.y = Math.random() * Math.PI * 2;
+    this.scene.add(this.target.group);
+
+    this.world.scatterTrees(350, [
+      { x: 0, z: 0, r: 20 },
+      { x: this.target.position.x, z: this.target.position.z, r: 22 },
+    ]);
+    this.drone.reset(this.startPos, 0);
+    this.input.roll = this.input.pitch = 0;
+  }
+
+  private onKey(code: string) {
+    if (code === 'KeyR') { this.reset(); if (!this.input.locked) this.renderer.domElement.requestPointerLock(); return; }
+    if (!this.input.locked) return;
+    if (code === 'KeyM') this.drone.toggleMode();
+    if (code === 'Space') {
+      if (this.state === 'ready') { this.drone.armed = true; this.state = 'flying'; }
+      else if (this.state === 'flying') this.finishCrash('ДИЗАРМ В ПОВІТРІ');
+    }
+  }
+
+  private frame() {
+    const now = performance.now();
+    let dt = (now - this.last) / 1000;
+    this.last = now;
+    dt = Math.min(dt, 0.1);
+
+    const active = this.input.locked && this.state === 'flying';
+    if (active) {
+      this.acc += dt;
+      while (this.acc >= STEP) {
+        this.input.update(STEP);
+        this.drone.step(STEP, this.input);
+        this.flightTime += STEP;
+        if (this.airborne) this.targetTime += STEP;
+        this.collide();
+        this.acc -= STEP;
+        if (this.state !== 'flying') break;
+      }
+    } else this.acc = 0;
+
+    this.updateExplosion(dt);
+    this.updateCamera();
+    this.renderer.render(this.scene, this.camera);
+    this.updateOsd();
+    this.updatePanel();
+  }
+
+  private collide() {
+    const d = this.drone;
+    if (!this.airborne && d.pos.y > 1.5) this.airborne = true;
+
+    if (this.target.contains(d.pos, DRONE_RADIUS)) {
+      if (d.speed >= MIN_HIT_SPEED) this.finishHit();
+      else this.finishCrash('ПОВІЛЬНИЙ КОНТАКТ — ІНІЦІАЦІЯ НЕ СПРАЦЮВАЛА');
+      return;
+    }
+    for (const t of this.world.trees) {
+      if (Math.abs(t.x - d.pos.x) > 3 || Math.abs(t.z - d.pos.z) > 3) continue;
+      if (d.pos.y < t.h && Math.hypot(t.x - d.pos.x, t.z - d.pos.z) < t.r + DRONE_RADIUS * 0.5) {
+        this.finishCrash('ЗІТКНЕННЯ З ДЕРЕВОМ'); return;
+      }
+    }
+    if (d.pos.y < DRONE_REST_Y) {
+      const impact = -d.vel.y, horiz = Math.hypot(d.vel.x, d.vel.z);
+      if (this.airborne && (impact > 6 || horiz > 14)) { this.finishCrash('ДРОН РОЗБИТО ПРИ ЗІТКНЕННІ З ЗЕМЛЕЮ'); return; }
+      d.pos.y = DRONE_REST_Y;
+      if (d.vel.y < 0) d.vel.y = 0;
+      d.vel.x *= 0.98; d.vel.z *= 0.98;
+      d.onGround = true;
+    } else d.onGround = d.pos.y < DRONE_REST_Y + 0.05;
+    if (this.airborne && d.battery.empty && d.onGround) this.finishCrash('БАТАРЕЯ РОЗРЯДЖЕНА');
+  }
+
+  private finishCrash(reason: string) {
+    this.state = 'crashed'; this.drone.armed = false;
+    this.message = reason; this.resultAt = performance.now() + 900;
+    this.resultHtml = `<h1>ДРОН ВТРАЧЕНО</h1><p>${reason}</p>
+      <p><kbd>R</kbd> — спробувати ще раз</p>`;
+  }
+
+  private finishHit() {
+    const d = this.drone, def = this.def;
+    this.state = 'hit'; d.armed = false;
+    const timeBonus = Math.round(Math.max(0, (def.normTimeSec - this.targetTime) * 10));
+    const batBonus = Math.round(d.battery.fraction * 100 * 2);
+    this.score = def.base + timeBonus + batBonus;
+    const isBest = this.score > this.best;
+    if (isBest) { this.best = this.score; localStorage.setItem(BEST_KEY, String(this.best)); }
+    this.target.destroy();
+    this.spawnExplosion(d.pos);
+    this.message = 'ЦІЛЬ УРАЖЕНО';
+    this.resultAt = performance.now() + 1100;
+    const t = this.targetTime;
+    this.resultHtml = `<h1>ЦІЛЬ УРАЖЕНО</h1>
+      <p>Раунд ${def.round}: ${def.name} <b>Z</b></p>
+      <table>
+        <tr><td>Час ураження</td><td><b>${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}</b></td></tr>
+        <tr><td>Базові очки</td><td>${def.base}</td></tr>
+        <tr><td>Бонус за час</td><td>+${timeBonus}</td></tr>
+        <tr><td>Бонус за батарею</td><td>+${batBonus}</td></tr>
+        <tr><td><b>Разом</b></td><td><b>${this.score}</b>${isBest ? ' — новий рекорд!' : ''}</td></tr>
+      </table>
+      <p><kbd>R</kbd> — ще раз</p>
+      <p>Подобається? <a href="../#support">Підтримайте справжні дрони DragonLab</a></p>`;
+  }
+
+  private spawnExplosion(at: THREE.Vector3) {
+    this.explosion = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 16, 12),
+      new THREE.MeshBasicMaterial({ color: 0xffa030, transparent: true, opacity: 0.95, depthWrite: false }));
+    this.explosion.position.copy(at);
+    this.explosionAge = 0;
+    this.scene.add(this.explosion);
+    this.flash = new THREE.PointLight(0xffb060, 400, 80);
+    this.flash.position.copy(at);
+    this.scene.add(this.flash);
+  }
+
+  private updateExplosion(dt: number) {
+    if (!this.explosion) return;
+    this.explosionAge += dt;
+    const k = Math.min(1, this.explosionAge / 0.8);
+    this.explosion.scale.setScalar(0.5 + k * 9);
+    (this.explosion.material as THREE.MeshBasicMaterial).opacity = 0.95 * (1 - k * k);
+    if (this.flash) this.flash.intensity = 400 * (1 - k);
+  }
+
+  private updateCamera() {
+    this.camera.position.copy(this.drone.pos);
+    this.camera.quaternion.copy(this.drone.quat).multiply(this.tiltQ);
+  }
+
+  private updateOsd() {
+    const d = this.drone, att = d.attitude();
+    const dist = d.pos.distanceTo(this.target.position);
+    const fromStart = d.pos.distanceTo(this.startPos);
+    const warnings: string[] = [];
+    if (d.armed && d.battery.low) warnings.push('НИЗЬКА НАПРУГА');
+    if (d.armed && d.battery.fraction < 0.1) warnings.push('БАТАРЕЯ');
+    let message = this.message;
+    if (!message && this.state === 'ready' && this.input.locked) message = 'ПРОБІЛ — АРМ';
+
+    const v = this.target.position.clone().setY(1).project(this.camera);
+    let nx = v.x, ny = v.y;
+    if (v.z > 1) { nx = -nx; ny = -ny; }
+    const onScreen = v.z <= 1 && Math.abs(v.x) < 0.88 && Math.abs(v.y) < 0.88;
+    const cl = (n: number) => Math.max(-0.9, Math.min(0.9, n));
+    const m = Math.max(1, Math.abs(nx), Math.abs(ny));
+    const bx = ((cl(nx / m) * 0.5 + 0.5) * innerWidth), by = ((-cl(ny / m) * 0.5 + 0.5) * innerHeight);
+
+    this.osd.update({
+      mode: d.mode === 'angle' ? 'СТАБ' : 'АКРО', armed: d.armed, flightTime: this.flightTime, targetTime: this.targetTime,
+      voltage: d.battery.voltage, mah: d.battery.usedMah, throttle: d.throttle, speedKmh: d.speed * 3.6,
+      alt: Math.max(0, d.pos.y - DRONE_REST_Y), lq: Math.max(25, 100 - fromStart / 12),
+      roll: att.roll, pitch: att.pitch, score: this.score, round: this.def.round, best: this.best,
+      targetDist: dist, targetBearing: { x: bx, y: by, onScreen }, warnings, message,
+    });
+  }
+
+  private updatePanel() {
+    if ((this.state === 'hit' || this.state === 'crashed')) {
+      if (performance.now() >= this.resultAt) {
+        if (document.pointerLockElement) document.exitPointerLock();
+        this.osd.showPanel(this.resultHtml);
+      } else this.osd.showPanel(null);
+    } else if (!this.input.locked) {
+      this.osd.showPanel(`<h1>DRAGONLAB FPV</h1>
+        <p>Уразьте ціль, позначену літерою <b>Z</b>. Чим швидше й чистіше — тим більше очок.</p>
+        <table>
+          <tr><td>Миша</td><td>нахил дрона (крен і тангаж)</td></tr>
+          <tr><td><kbd>W</kbd> / <kbd>S</kbd></td><td>вгору / вниз (газ в акро)</td></tr>
+          <tr><td><kbd>A</kbd> / <kbd>D</kbd></td><td>поворот вліво / вправо</td></tr>
+          <tr><td><kbd>Пробіл</kbd></td><td>арм (старт); повторно — дизарм</td></tr>
+          <tr><td><kbd>M</kbd></td><td>режим: стабілізація / акро</td></tr>
+          <tr><td><kbd>R</kbd></td><td>почати раунд заново</td></tr>
+          <tr><td><kbd>Esc</kbd></td><td>пауза</td></tr>
+        </table>
+        <p><b>Клацніть, щоб почати</b></p>`);
+    } else this.osd.showPanel(null);
+  }
+}
