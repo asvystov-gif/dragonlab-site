@@ -18,6 +18,15 @@
     "image": "img/news/dragonlab-facebook-2026-11-23-cover.webp"
   },
   {
+    "id": "2026-11-03-chuika",
+    "date": "2026-11-03",
+    "title": "«Чуйка» v3.0 і «Паверканістра» — на схід завдяки Ірландії",
+    "text": "Ще один детектор дронів «Чуйка» v3.0 та зарядна станція «Паверканістра» вже прибули на схід до наших захисників. Щиро дякуємо українцям з Ірландії — організації Ukrainian voice in Donegal — за фінансову підтримку, завдяки якій вдалося придбати це обладнання. Ваша підтримка допомагає нам продовжувати роботу.",
+    "source_url": "https://www.facebook.com/andriy.svystovych/posts/pfbid02vKdHBiJzK2ibwqNPsNbU6jMPoXPU6Qw7ZsfLYe53XHUgTaeqknFPYdGnwr7aD5Wfl",
+    "platform": "facebook",
+    "image": "img/news/fb-2026-11-03-chuika.webp"
+  },
+  {
     "id": "2026-10-23-kronshteiny",
     "date": "2026-10-23",
     "title": "1300 деталей з 3D-принтера",
@@ -70,6 +79,51 @@
     "source_url": "https://www.facebook.com/reel/1659280265889333/",
     "platform": "facebook",
     "image": "img/news/dragonlab-instagram-2026-09-17-cover.webp"
+  },
+  {
+    "id": "2026-08-27-shyny",
+    "date": "2026-08-27",
+    "title": "Шини для бездоріжжя — 3-й штурмовій",
+    "text": "Команда DragonLab передала 3-й штурмовій бригаді два комплекти шин для бездоріжжя. Надійна техніка на складних дорогах — це швидша доставка і безпечніша робота захисників.",
+    "source_url": "https://www.facebook.com/andriy.svystovych/posts/pfbid02AwiVr55cyhaoYv8TnBxAegTeywzto8cvRTLQ28XhXR6b4MXL8o57k5FUs67oXCcl",
+    "platform": "facebook",
+    "image": "img/news/fb-2026-08-27-shyny.webp"
+  },
+  {
+    "id": "2026-08-26-dzyga",
+    "date": "2026-08-26",
+    "title": "Детектор «Дзига», паверканістра і Webasto — захисникам",
+    "text": "Детектор дронів «Дзига» вже прибув до наших захисників на півдні, а паверканістра та автономний обігрівач Webasto — до військових на сході. Дякуємо всім, хто підтримує наші збори.",
+    "source_url": "https://www.facebook.com/andriy.svystovych/posts/pfbid0e6TKeLuR4DEWsPZsXXkpP9c5yE7uxXsq6eJfH9P3hbw7XNSMJQS8Deshf9bzviDcl",
+    "platform": "facebook",
+    "image": "img/news/fb-2026-08-26-dzyga.webp"
+  },
+  {
+    "id": "2026-08-24-monitory",
+    "date": "2026-08-24",
+    "title": "До Дня Незалежності: 4 монітори і 2 неттопи",
+    "text": "З Днем Незалежності, друзі! Ще чотири монітори та два неттопи вже приїхали до наших захисників. Продовжуємо забезпечувати їх необхідним обладнанням і працювати далі.",
+    "source_url": "https://www.facebook.com/andriy.svystovych/posts/pfbid022gDCBhoR9hBYS9kqiCEfE9b4kA469zrHiN5BuceeAJi664MZXBmcpxwLJSxNn6rcl",
+    "platform": "facebook",
+    "image": "img/news/fb-2026-08-24-monitory.webp"
+  },
+  {
+    "id": "2026-08-19-tekhnika",
+    "date": "2026-08-19",
+    "title": "Ноутбук, три монітори і телевізор — на схід",
+    "text": "Команда DragonLab передала на схід ще один ноутбук, три монітори та телевізор. Така техніка потрібна захисникам щодня — для роботи з дронами та планування.",
+    "source_url": "https://www.facebook.com/andriy.svystovych/posts/pfbid02eQUNuKtxxqevRuTaNHpkRo4w2YxpPjtBHTZZoYw3DqXMYL43Nwi3XP6HVFnS93jWl",
+    "platform": "facebook",
+    "image": "img/news/fb-2026-08-19-tekhnika.webp"
+  },
+  {
+    "id": "2026-08-18-skydy",
+    "date": "2026-08-18",
+    "title": "По 25 систем скиду — пілотам 24-ї та 77-ї бригад",
+    "text": "Передали чергову партію систем скиду — по 25 комплектів пілотам 24-ї та 77-ї бригад. Хлопці з 77-ї надіслали нам відео роботи систем із попередньої партії — ще одне підтвердження їхньої надійності. Дякуємо команді Valerii Sulkovskyi за оперативне забезпечення компонентами для збірки.",
+    "source_url": "https://www.facebook.com/andriy.svystovych/posts/pfbid0p5pBRVmp44XTZf6o75PvFqaLFTEFXa7oKFJgqdiAcL913iJBH41V4Echcy1619fgl",
+    "platform": "facebook",
+    "image": "img/news/fb-2026-08-18-skydy.webp"
   },
   {
     "id": "2026-08-16-lavra",
