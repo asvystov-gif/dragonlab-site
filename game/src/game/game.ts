@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Drone, CAMERA_TILT, DRONE_RADIUS, DRONE_REST_Y } from '../flight/drone';
 import { Input } from '../flight/input';
 import { World } from '../world/world';
-import { Target, type TargetDef } from '../targets/target';
+import { Target, MODELLED, type TargetDef } from '../targets/target';
 import { Osd } from '../osd/osd';
 import targetsData from '../data/targets.json';
 
@@ -82,15 +82,14 @@ export class Game {
     if (this.flash) { this.scene.remove(this.flash); this.flash = undefined; }
 
     this.target = new Target(this.def);
-    const side = (Math.random() - 0.5) * 70;
     const dist = 120 + Math.random() * 50;
-    this.target.position.set(side, 0, -dist);
-    this.target.group.rotation.y = Math.random() * Math.PI * 2;
+    const side = this.def.behaviour === 'road' ? (Math.random() - 0.5) * 2 : (Math.random() - 0.5) * 70;
+    this.target.place(side, -dist);
     this.scene.add(this.target.group);
 
     this.world.scatterTrees(350, [
       { x: 0, z: 0, r: 20 },
-      { x: this.target.position.x, z: this.target.position.z, r: 22 },
+      { x: this.target.position.x, z: this.target.position.z, r: this.target.clearRadius },
     ]);
     this.drone.reset(this.startPos, 0);
     this.input.roll = this.input.pitch = 0;
@@ -139,6 +138,7 @@ export class Game {
         this.drone.step(STEP, this.input);
         this.flightTime += STEP;
         if (this.airborne) this.targetTime += STEP;
+        this.target.update(STEP);
         this.collide();
         this.acc -= STEP;
         if (this.state !== 'flying') break;
@@ -259,7 +259,7 @@ export class Game {
       mode: d.mode === 'angle' ? 'СТАБ' : 'АКРО', armed: d.armed, flightTime: this.flightTime, targetTime: this.targetTime,
       voltage: d.battery.voltage, mah: d.battery.usedMah, throttle: d.throttle, speedKmh: d.speed * 3.6,
       alt: Math.max(0, d.pos.y - DRONE_REST_Y), lq: Math.max(25, 100 - fromStart / 12),
-      roll: att.roll, pitch: att.pitch, score: this.score, round: this.def.round, roundName: this.def.name.toUpperCase() + (this.def.round > 1 ? ' [МАКЕТ]' : ''), best: this.best,
+      roll: att.roll, pitch: att.pitch, score: this.score, round: this.def.round, roundName: this.def.name.toUpperCase() + (MODELLED.has(this.def.id) ? '' : ' [МАКЕТ]'), best: this.best,
       targetDist: dist, targetBearing: { x: bx, y: by, onScreen }, warnings, message,
     });
   }
