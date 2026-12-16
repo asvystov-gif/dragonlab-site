@@ -26,6 +26,11 @@
 - Сайт статичний (React + Vite), продакшн — GitHub Pages. Єдиний бекенд — «Мерч за донат» на Cloudflare: Pages Functions (`web/functions/`, спільний код `web/server/lib.js`) + D1 (`web/migrations/*.sql`, binding `DB`). Адмінка — `/admin` (`web/admin.html`, `web/src/admin/`), захист — Cloudflare Access + секрет `ADMIN_EMAILS` (без нього доступ заборонено). Пошта — Resend (`RESEND_API_KEY`, `MAIL_FROM`; без ключа замовлення зберігаються, листи пропускаються). На GitHub Pages API немає — мерч-розділ автоматично ховається. Особисті e-mail у репозиторій не писати.
 - Деталі вимог: `docs/brief.md`. Хостинг і домен: `docs/hosting.md`.
 
+## Гра «DragonLab FPV» (рішення лідера 16.12.2026)
+- Окремий застосунок у `game/` (Three.js + Vite + TypeScript), публікується як `/game/` сайту. Керування на старті — клавіатура + миша.
+- Дизайн і баланс — `docs/game-design.md`. Агенти: `game-designer`, `flight-physics`, `threejs-developer`, `osd-ui-developer`, `game-tester`.
+- Гра оригінальна (без копій інших ігор), без крові й тіл, без справжніх координат. Деплой — тим самим шляхом: staging → продакшн за командою лідера.
+
 ## Середовища (рішення лідера 13.12.2026)
 - **Тестове (staging):** гілка `staging` → https://staging.dragonlab-staging.pages.dev (Cloudflare Pages, закрите Cloudflare Access — лише запрошені e-mail; не індексується). Workflow `.github/workflows/staging.yml`.
 - **Продакшн:** гілка `main` → https://dragonlab.org.ua (GitHub Pages, доступний усім).
