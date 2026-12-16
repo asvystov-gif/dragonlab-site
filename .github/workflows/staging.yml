@@ -42,6 +42,14 @@ jobs:
           # never index the test site
           printf '/*\n  X-Robots-Tag: noindex, nofollow\n' > dist/_headers
           printf 'User-agent: *\nDisallow: /\n' > dist/robots.txt
+      - name: Build game and publish it as /game/
+        if: env.CF_TOKEN != ''
+        working-directory: game
+        run: |
+          npm ci
+          npm run build
+          mkdir -p ../web/dist/game
+          cp -r dist/. ../web/dist/game/
       - name: Create Pages project (first run only)
         if: env.CF_TOKEN != ''
         continue-on-error: true
