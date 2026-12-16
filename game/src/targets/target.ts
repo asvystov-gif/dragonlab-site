@@ -55,6 +55,8 @@ export class Target {
   /** Radius of the tree-free zone around the spawn point. */
   clearRadius = 22;
   private mats: THREE.MeshLambertMaterial[] = [];
+  /** Stylised crew figures: they disappear when the target is destroyed. */
+  private crew: THREE.Object3D[] = [];
   private home = new THREE.Vector3();
   private heading = 0;
   private wantHeading = 0;
@@ -110,6 +112,26 @@ export class Target {
     }
   }
 
+  /** Low-poly limb between two points in the XY plane of the target, `z` is the lateral offset. */
+  private limb(from: [number, number], to: [number, number], t: number, z: number, m: THREE.Material) {
+    const dx = to[0] - from[0], dy = to[1] - from[1];
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(dx, dy), t, t), m);
+    mesh.position.set((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, z);
+    mesh.rotation.z = Math.atan2(dy, dx);
+    this.group.add(mesh);
+    this.crew.push(mesh);
+  }
+
+  /** Helmeted head of a stylised figure, centred at (x, y, z). */
+  private head(x: number, y: number, z: number, helmet: THREE.Material, face: THREE.Material) {
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), face);
+    h.position.set(x, y, z);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.145, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.62), helmet);
+    cap.position.set(x, y + 0.02, z);
+    this.group.add(h, cap);
+    this.crew.push(h, cap);
+  }
+
   /** Round 1: a generic light utility vehicle (jeep), built from primitives. */
   private buildJeep() {
     const body = this.mat(0x5b6b3c), dark = this.mat(0x20231c);
@@ -128,8 +150,19 @@ export class Target {
   private buildTruck() {
     const body = this.mat(0x55603b), tarp = this.mat(0x4a5636), dark = this.mat(0x1d201a);
     this.box(7.4, 0.5, 2.2, dark, 0.3, 0.85, 0);          // chassis
-    this.box(1.9, 1.5, 2.3, body, 2.35, 1.85, 0);         // cab
-    this.box(0.12, 0.7, 2.0, dark, 3.33, 2.15, 0);        // windscreen
+    // open cab: lower body, roof on pillars, see-through windscreen, so the crew is visible
+    const glass = new THREE.MeshLambertMaterial({ color: 0xa9bcc6, transparent: true, opacity: 0.3, depthWrite: false });
+    this.box(1.9, 0.65, 2.3, body, 2.35, 1.425, 0);       // cab lower body
+    this.box(2.0, 0.12, 2.4, body, 2.35, 2.76, 0);        // roof
+    this.box(0.1, 1.0, 2.2, dark, 1.45, 2.25, 0);         // rear wall
+    for (const x of [1.45, 3.25]) for (const z of [1.1, -1.1]) this.box(0.1, 1.0, 0.1, body, x, 2.25, z);
+    this.box(0.05, 0.9, 2.0, glass, 3.3, 2.3, 0);         // windscreen glass
+    const uniform = this.mat(0x4d5535), helmet = this.mat(0x3c4429), face = this.mat(0x2b2a27);
+    for (const z of [-0.5, 0.5]) {                         // driver (left) and passenger
+      this.box(0.12, 0.6, 0.5, dark, 1.95, 2.1, z);        // seat back
+      this.crew.push(this.box(0.28, 0.55, 0.46, uniform, 2.35, 2.0, z));
+      this.head(2.37, 2.4, z, helmet, face);
+    }
     this.box(0.9, 0.95, 2.2, body, 3.75, 1.55, 0);        // bonnet
     this.box(4.4, 0.2, 2.4, body, -1.3, 1.2, 0);          // bed floor
     this.box(4.2, 1.7, 2.3, tarp, -1.3, 2.15, 0);         // covered bed
@@ -156,10 +189,31 @@ export class Target {
     this.box(0.08, 0.08, 0.7, dark, 0.68, 1.0, 0);        // handlebars
 
     const tex = markingTexture(this.def.marking);
+
+    // rider: seated, leaning forward, with the marking painted on the back
+    const uniform = this.mat(0x4d5535), helmet = this.mat(0x3c4429), face = this.mat(0x2b2a27);
+    const lean = 0.35, torsoLen = 0.55, hip: [number, number] = [-0.35, 0.95];
+    const torso = new THREE.Group();
+    torso.position.set(hip[0] + Math.sin(lean) * torsoLen / 2, hip[1] + Math.cos(lean) * torsoLen / 2, 0);
+    torso.rotation.z = -lean;                              // top of the body leans towards +X (forward)
+    torso.add(new THREE.Mesh(new THREE.BoxGeometry(0.25, torsoLen, 0.42), uniform));
+    const back = decal(tex, 0.34, 0.34);
+    back.rotation.y = -Math.PI / 2;                        // faces backwards (-X)
+    back.position.set(-0.13, 0.02, 0);
+    torso.add(back);
+    this.group.add(torso);
+    this.crew.push(torso);
+    const shoulder: [number, number] = [hip[0] + Math.sin(lean) * torsoLen, hip[1] + Math.cos(lean) * torsoLen];
+    this.head(shoulder[0] + Math.sin(lean) * 0.12, shoulder[1] + Math.cos(lean) * 0.12, 0, helmet, face);
+    for (const z of [-0.2, 0.2]) {
+      this.limb(shoulder, [0.68, 1.0], 0.1, z * 1.25, uniform);       // arm to the handlebars
+      this.limb(hip, [0.1, 0.78], 0.15, z * 0.75, uniform);           // thigh
+      this.limb([0.1, 0.78], [0.05, 0.3], 0.13, z * 0.75, uniform);   // shin
+    }
     this.roofMark(tex, 0.4, 0.25, 1.025);                 // on the tank, readable from above
     this.roofMark(tex, 0.45, -0.85, 0.735);               // on the mudguard
     this.sideMarks(tex, 0.34, 0.25, 0.88, 0.17);
-    this.hitbox = { half: new THREE.Vector3(1.15, 0.6, 0.4), centre: new THREE.Vector3(0, 0.6, 0) };
+    this.hitbox = { half: new THREE.Vector3(1.15, 0.85, 0.4), centre: new THREE.Vector3(0, 0.85, 0) };
   }
 
   // ---------------------------------------------------------------- behaviour
@@ -219,5 +273,6 @@ export class Target {
   destroy() {
     this.destroyed = true;
     this.mats.forEach((m) => m.color.setHex(0x1a1a1a));
+    this.crew.forEach((c) => { c.visible = false; });
   }
 }
