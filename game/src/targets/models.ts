@@ -10,13 +10,23 @@ const vec = (p: V3) => new THREE.Vector3(p[0], p[1], p[2]);
 /** Oriented hit box in the target's local space (metres). */
 export interface HitBox { half: THREE.Vector3; centre: THREE.Vector3 }
 
+/** A part of the target that gives the weak-spot score multiplier when struck. */
+export interface WeakSpot { name: string; box: HitBox }
+
 export interface Model {
   group: THREE.Group;
-  hitbox: HitBox;
+  /** Hit boxes (local space); a strike inside any of them counts. */
+  boxes: HitBox[];
+  weak: WeakSpot[];
   /** Crew figures: they disappear when the target is destroyed (no bodies). */
   crew: THREE.Object3D[];
   mats: THREE.MeshStandardMaterial[];
+  /** Per-step animation (running figures); boxes may move with it. */
+  update?: (dt: number) => void;
 }
+
+interface Parts { boxes: HitBox[]; weak?: WeakSpot[]; update?: (dt: number) => void }
+const hb = (half: V3, centre: V3): HitBox => ({ half: vec(half), centre: vec(centre) });
 
 /** White painted marking (decal) drawn on a canvas; used on roof and sides of every target. */
 export function markingTexture(letter: string) {
@@ -163,6 +173,90 @@ class Builder {
       if (side < 0) d.rotation.y = Math.PI;
       this.put(d);
     }
+  }
+
+  /** Extrudes a side-view outline (x, y points) across `width`, centred on z = 0. */
+  profile(pts: [number, number][], width: number, m: THREE.Material, pos: V3 = [0, 0, 0], bevel = 0.05) {
+    const shape = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
+    const depth = Math.max(0.01, width - 2 * bevel);
+    const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 1 });
+    geo.translate(0, 0, -depth / 2);
+    const mesh = new THREE.Mesh(geo, m);
+    mesh.position.set(pos[0], pos[1], pos[2]);
+    return this.put(mesh);
+  }
+
+  /** Anti-drone cage: a lattice of thin rods over [x0..x1] x [z0..z1] at height y, on short posts. */
+  grate(x0: number, x1: number, z0: number, z1: number, y: number, m: THREE.Material, step = 0.3, post = 0.35) {
+    const nx = Math.round((x1 - x0) / step), nz = Math.round((z1 - z0) / step);
+    for (let i = 0; i <= nz; i++) this.box([x1 - x0, 0.03, 0.03], m, [(x0 + x1) / 2, y, z0 + ((z1 - z0) * i) / nz], 0.01);
+    for (let i = 0; i <= nx; i++) this.box([0.03, 0.03, z1 - z0], m, [x0 + ((x1 - x0) * i) / nx, y + 0.03, (z0 + z1) / 2], 0.01);
+    for (const x of [x0, x1]) for (const z of [z0, z1]) this.box([0.04, post, 0.04], m, [x, y - post / 2, z], 0.01);
+  }
+
+  /** A running figure with swinging arms and legs; `pose(phase)` animates it. */
+  runner() {
+    const uniform = this.mat(0x4f5738, 0.95), vest = this.mat(0x3b4230, 0.9), dark = this.mat(0x1d1e1b, 0.9),
+      helmetM = this.mat(0x434b30, 0.75), face = this.mat(0x3a392f, 0.95);
+    const g = new THREE.Group();
+    this.group.add(g);
+    this.crew.push(g);
+    const mesh = (geo: THREE.BufferGeometry, m: THREE.Material, parent: THREE.Object3D, x: number, y: number, z: number) => {
+      const o = new THREE.Mesh(geo, m);
+      o.position.set(x, y, z);
+      parent.add(o);
+      return o;
+    };
+    const pivot = (parent: THREE.Object3D, x: number, y: number, z: number) => {
+      const o = new THREE.Group();
+      o.position.set(x, y, z);
+      parent.add(o);
+      return o;
+    };
+    const body = pivot(g, 0, 0.95, 0);
+    body.rotation.z = -0.22;
+    this.box([0.22, 0.5, 0.4], uniform, [0, 0.27, 0], 0.07, [0, 0, 0], body);
+    this.box([0.06, 0.32, 0.3], vest, [0.14, 0.3, 0], 0.02, [0, 0, 0], body);
+    this.box([0.05, 0.32, 0.3], vest, [-0.135, 0.3, 0], 0.02, [0, 0, 0], body);
+    for (const z of [-0.1, 0, 0.1]) this.box([0.07, 0.11, 0.08], dark, [0.19, 0.2, z], 0.02, [0, 0, 0], body);
+    const head = mesh(new THREE.SphereGeometry(0.108, 12, 10), face, body, 0.04, 0.72, 0);
+    head.scale.set(1, 1.1, 0.95);
+    const helmet = mesh(new THREE.SphereGeometry(0.135, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), helmetM, body, 0.04, 0.735, 0);
+    helmet.scale.set(1.12, 1, 1.05);
+
+    const arms: { sh: THREE.Group; el: THREE.Group }[] = [], legs: { hip: THREE.Group; knee: THREE.Group }[] = [];
+    for (const sz of [-1, 1]) {
+      const sh = pivot(body, 0, 0.5, sz * 0.2);
+      mesh(new THREE.CapsuleGeometry(0.05, 0.2, 4, 8), uniform, sh, 0, -0.15, 0);
+      const el = pivot(sh, 0, -0.3, 0);
+      mesh(new THREE.CapsuleGeometry(0.042, 0.18, 4, 8), uniform, el, 0, -0.135, 0);
+      mesh(new THREE.SphereGeometry(0.05, 8, 6), dark, el, 0, -0.28, 0);
+      arms.push({ sh, el });
+
+      const hip = pivot(g, 0, 0.95, sz * 0.1);
+      mesh(new THREE.CapsuleGeometry(0.075, 0.28, 4, 8), uniform, hip, 0, -0.215, 0);
+      const knee = pivot(hip, 0, -0.43, 0);
+      mesh(new THREE.CapsuleGeometry(0.06, 0.31, 4, 8), uniform, knee, 0, -0.215, 0);
+      mesh(new THREE.BoxGeometry(0.3, 0.11, 0.11), dark, knee, 0.07, -0.47, 0);
+      legs.push({ hip, knee });
+    }
+    const pose = (phase: number) => {
+      const a = Math.sin(phase);
+      legs[0].hip.rotation.z = 0.9 * a;
+      legs[1].hip.rotation.z = -0.9 * a;
+      legs[0].knee.rotation.z = -(0.25 + 0.9 * Math.max(0, Math.cos(phase)));
+      legs[1].knee.rotation.z = -(0.25 + 0.9 * Math.max(0, -Math.cos(phase)));
+      arms[0].sh.rotation.z = -0.7 * a;
+      arms[1].sh.rotation.z = 0.7 * a;
+      arms[0].el.rotation.z = arms[1].el.rotation.z = 1.1;
+      body.position.y = 0.95 + 0.03 * Math.abs(Math.cos(phase));
+    };
+    pose(0);
+    return { group: g, pose };
+  }
+
+  finish(p: Parts): Model {
+    return { group: this.group, crew: this.crew, mats: this.mats, boxes: p.boxes, weak: p.weak ?? [], update: p.update };
   }
 
   /**
@@ -388,9 +482,125 @@ function buildMotorbike(b: Builder): HitBox {
   return { half: new THREE.Vector3(1.15, 0.85, 0.4), centre: new THREE.Vector3(0, 0.85, 0) };
 }
 
+// ------------------------------------------------------------------------------------ assault group (round 4)
+
+function buildInfantry(b: Builder): Parts {
+  const base: [number, number][] = [[0, 0], [-1.3, -1.5], [-1.3, 1.5], [-2.6, 0.2]];
+  const runners = base.map((o, i) => ({ r: b.runner(), o, phase: i * 1.7 }));
+  const boxes = base.map((o) => hb([0.55, 1.0, 0.55], [o[0], 1.0, o[1]]));
+  let t = 0;
+  const place = () => {
+    const spread = 1 + 2.5 * Math.min(1, t / 5);          // the group runs apart over the first seconds
+    runners.forEach(({ r, o, phase }, i) => {
+      r.group.position.set(o[0] * spread, 0, o[1] * spread);
+      boxes[i].centre.set(o[0] * spread, 1.0, o[1] * spread);
+      r.pose(phase + t * 2 * Math.PI * 2.4);
+    });
+  };
+  place();
+  return { boxes, update: (dt) => { t += dt; place(); } };
+}
+
+// ------------------------------------------------------------------------------------ IFV (round 5)
+
+function buildIfv(b: Builder): Parts {
+  const paint = b.mat(PAINT), paint2 = b.mat(PAINT_DARK), dark = b.mat(STEEL, 0.6), rubber = b.mat(RUBBER, 0.95),
+    rim = b.mat(GREY, 0.5), lamp = b.mat(LAMP, 0.3, { emissive: 0x2a2a20 });
+
+  for (const z of [-1.25, 1.25]) {
+    b.box([6.4, 0.75, 0.6], rubber, [0, 0.45, z], 0.18);                        // track
+    for (const x of [-2.45, -1.5, -0.55, 0.4, 1.35]) b.cyl(0.27, 0.05, rim, [x, 0.4, z * 1.26], 'z');   // road wheels
+    b.cyl(0.3, 0.05, rim, [-2.95, 0.5, z * 1.26], 'z');                         // drive sprocket
+    b.cyl(0.3, 0.05, rim, [2.75, 0.5, z * 1.26], 'z');                          // idler
+    b.box([5.6, 0.5, 0.06], paint, [-0.1, 1.05, z * 1.264], 0.02);              // side skirt
+  }
+  b.profile([[-3.2, 0.65], [3.0, 0.65], [3.3, 1.15], [2.4, 1.9], [-3.0, 2.0], [-3.25, 1.7]], 2.5, paint);   // hull
+  b.box([0.06, 1.0, 1.1], dark, [-3.3, 1.25, 0], 0.02);                         // rear door
+  for (const z of [-0.5, 0.5]) b.cyl(0.22, 0.55, paint2, [-3.45, 1.05, z], 'z', 12);  // fuel drums
+  for (const z of [-0.9, 0.9]) b.sphere(0.1, lamp, [3.27, 1.4, z], [0.5, 1, 1]);
+
+  // turret with a 30 mm class cannon, hatches and sights
+  b.profile([[-0.9, 0], [-1.0, 0.45], [-0.5, 0.62], [0.7, 0.6], [1.0, 0.35], [1.0, 0]], 1.8, paint, [0.5, 1.97, 0]);
+  b.cyl(0.06, 2.1, dark, [2.5, 2.3, 0], 'x');                                    // cannon
+  b.cyl(0.025, 1.4, dark, [2.2, 2.17, 0.14], 'x');                               // coaxial machine gun
+  b.box([0.3, 0.2, 0.3], dark, [0.6, 2.72, 0.45], 0.04);                          // sight
+  for (const z of [-0.95, 0.95]) b.cyl(0.04, 0.22, dark, [1.0, 2.3, z], 'y', 8);  // smoke dischargers
+  b.cyl(0.3, 0.06, dark, [0.0, 2.58, -0.4], 'y');                                 // commander hatch
+  for (const z of [-0.5, 0.5]) b.cyl(0.3, 0.06, dark, [-1.7, 2.03, z], 'y');     // troop hatches
+  b.rod([-2.6, 2.0, 0.85], [-2.75, 3.7, 0.85], 0.008, dark);                      // antenna
+  b.box([0.2, 0.12, 0.2], dark, [-2.6, 2.05, 0.85], 0.02);
+
+  b.soldier({ hip: [0.0, 2.3, -0.4], lean: 0.05, hands: [[0.2, 2.62, -0.7], [0.2, 2.62, -0.1]], feet: [[0.1, 1.5, -0.5], [0.1, 1.5, -0.3]] });
+  b.soldier({ hip: [-1.7, 1.75, -0.5], lean: 0.05, hands: [[-1.5, 2.08, -0.78], [-1.5, 2.08, -0.22]], feet: [[-1.6, 1.0, -0.6], [-1.6, 1.0, -0.4]] });
+  b.soldier({ hip: [-1.7, 1.75, 0.5], lean: 0.05, hands: [[-1.5, 2.08, 0.22], [-1.5, 2.08, 0.78]], feet: [[-1.6, 1.0, 0.4], [-1.6, 1.0, 0.6]] });
+
+  b.roofMark(1.2, -1.2, 2.06);
+  b.sideMarks(0.5, -0.6, 1.05, 1.625);
+  b.sideMarks(0.5, 0.5, 2.27, 0.955);
+  return {
+    boxes: [hb([3.4, 1.5, 1.6], [0.05, 1.55, 0])],
+    weak: [
+      { name: 'дах', box: hb([2.9, 0.2, 1.25], [-0.3, 2.05, 0]) },
+      { name: 'корма', box: hb([0.5, 0.7, 1.3], [-3.35, 1.35, 0]) },
+    ],
+  };
+}
+
+// ------------------------------------------------------------------------------------ tank (round 6)
+
+function buildTank(b: Builder): Parts {
+  const paint = b.mat(PAINT), paint2 = b.mat(PAINT_DARK), dark = b.mat(STEEL, 0.6), rubber = b.mat(RUBBER, 0.95),
+    rim = b.mat(GREY, 0.5), lamp = b.mat(LAMP, 0.3, { emissive: 0x2a2a20 }), cage = b.mat(0x2f332b, 0.7);
+
+  for (const z of [-1.55, 1.55]) {
+    b.box([6.9, 0.85, 0.7], rubber, [-0.1, 0.5, z], 0.2);                       // track
+    for (const x of [-2.5, -1.6, -0.7, 0.2, 1.1, 2.0]) b.cyl(0.33, 0.06, rim, [x, 0.45, z * 1.24], 'z');
+    b.cyl(0.38, 0.06, rim, [-3.25, 0.6, z * 1.24], 'z');                        // drive sprocket
+    b.cyl(0.34, 0.06, rim, [3.2, 0.55, z * 1.24], 'z');                         // idler
+    b.box([6.8, 0.08, 0.95], paint, [-0.1, 1.0, z], 0.03);                      // fender
+    b.box([5.8, 0.55, 0.08], paint2, [-0.2, 1.25, z * 1.25], 0.02);             // side skirt
+  }
+  b.profile([[-3.3, 0.75], [3.1, 0.75], [3.45, 1.2], [2.6, 1.75], [-2.7, 1.75], [-3.35, 1.5]], 2.9, paint);   // hull
+  b.box([1.6, 0.04, 1.8], dark, [-1.9, 1.82, 0], 0.01);                         // engine deck grille
+  for (let i = 0; i < 5; i++) b.box([1.4, 0.03, 0.06], rim, [-1.9, 1.85, -0.7 + i * 0.35], 0.01);
+  for (const z of [-1.1, 1.1]) b.sphere(0.09, lamp, [3.45, 1.35, z], [0.5, 1, 1]);
+
+  // cast turret, gun with bore evacuator, hatches
+  b.profile([[-1.4, 0], [-1.5, 0.45], [-1.0, 0.62], [0.9, 0.6], [1.6, 0.38], [1.55, 0]], 2.5, paint, [-0.2, 1.78, 0]);
+  b.box([0.5, 0.5, 0.8], paint2, [1.55, 2.15, 0], 0.08);                         // mantlet
+  b.cyl(0.085, 4.3, dark, [3.7, 2.15, 0], 'x');                                  // barrel
+  b.cyl(0.13, 0.7, dark, [3.0, 2.15, 0], 'x');                                   // bore evacuator
+  b.cyl(0.32, 0.18, paint, [-0.7, 2.5, 0.6], 'y');                               // commander cupola
+  b.cyl(0.3, 0.06, dark, [-0.7, 2.44, -0.6], 'y');                               // loader hatch
+  for (const z of [-1.12, 1.12]) b.cyl(0.05, 0.25, dark, [0.8, 2.25, z], 'y', 8); // smoke dischargers
+  b.rod([-1.5, 2.4, -0.95], [-1.62, 4.2, -0.95], 0.008, dark);                   // antenna
+  b.grate(-0.2, 1.2, -1.0, 1.0, 2.78, cage, 0.28, 0.4);                           // anti-drone cage over the front of the turret roof
+
+  b.soldier({ hip: [-0.7, 2.25, 0.6], lean: 0.05, hands: [[-0.5, 2.62, 0.3], [-0.5, 2.62, 0.9]], feet: [[-0.6, 1.5, 0.5], [-0.6, 1.5, 0.7]] });
+  b.soldier({ hip: [-0.7, 2.15, -0.6], lean: 0.05, hands: [[-0.5, 2.5, -0.9], [-0.5, 2.5, -0.3]], feet: [[-0.6, 1.5, -0.7], [-0.6, 1.5, -0.5]] });
+
+  b.roofMark(1.1, -0.95, 2.44);
+  b.sideMarks(0.9, -0.2, 2.0, 1.305);
+  b.sideMarks(0.5, -0.4, 1.25, 1.99);
+  return {
+    boxes: [hb([3.5, 1.45, 1.95], [0.05, 1.55, 0])],
+    weak: [
+      { name: 'моторний відсік', box: hb([1.5, 0.35, 1.5], [-2.0, 1.8, 0]) },
+      { name: 'моторний відсік', box: hb([0.5, 0.6, 1.4], [-3.45, 1.4, 0]) },
+      { name: 'стик башти', box: hb([1.9, 0.2, 1.65], [-0.2, 1.92, 0]) },
+    ],
+  };
+}
+
 /** Build the model for a target id (unknown ids get the jeep as a placeholder). */
 export function buildModel(id: string, marking: string): Model {
   const b = new Builder(marking);
-  const hitbox = id === 'truck' ? buildTruck(b) : id === 'motorbike' ? buildMotorbike(b) : buildJeep(b);
-  return { group: b.group, hitbox, crew: b.crew, mats: b.mats };
+  switch (id) {
+    case 'truck': return b.finish({ boxes: [buildTruck(b)] });
+    case 'motorbike': return b.finish({ boxes: [buildMotorbike(b)] });
+    case 'infantry': return b.finish(buildInfantry(b));
+    case 'ifv': return b.finish(buildIfv(b));
+    case 'tank': return b.finish(buildTank(b));
+    default: return b.finish({ boxes: [buildJeep(b)] });
+  }
 }

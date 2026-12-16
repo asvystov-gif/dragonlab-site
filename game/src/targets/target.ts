@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildModel, type HitBox } from './models';
+import { buildModel, type HitBox, type WeakSpot } from './models';
 
 export type { HitBox };
 
@@ -10,16 +10,24 @@ export interface TargetDef {
   behaviour?: 'static' | 'road' | 'wander';
   speed?: number;         // m/s
   turnEverySec?: number;  // wander: average time between heading changes
+  turnRate?: number;      // wander: how fast the heading can change, rad/s (default 1.6)
   arena?: number;         // wander: radius of the area around the spawn point, m
+  weakMult?: number;      // score multiplier for a strike in a weak spot of the model
+  hint?: string;          // shown in the menu
 }
 
 /** Targets that already have their own model; the others fall back to a placeholder jeep. */
-export const MODELLED = new Set(['jeep', 'truck', 'motorbike']);
+export const MODELLED = new Set(['jeep', 'truck', 'motorbike', 'infantry', 'ifv', 'tank']);
 
 const ROAD_HALF_LENGTH = 520;   // the truck turns round before the end of the 1200 m road
-const TURN_RATE = 1.6;          // rad/s, how fast a wandering target can change heading
+const TURN_RATE = 1.6;          // rad/s, default turn rate of a wandering target
 
 const wrapPi = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+const inside = (local: THREE.Vector3, b: HitBox, radius: number) =>
+  Math.abs(local.x - b.centre.x) < b.half.x + radius &&
+  Math.abs(local.y - b.centre.y) < b.half.y + radius &&
+  Math.abs(local.z - b.centre.z) < b.half.z + radius;
 
 /**
  * A target. Local frame: length along X (front is +X), width along Z, up is Y.
@@ -28,7 +36,10 @@ const wrapPi = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
  */
 export class Target {
   group = new THREE.Group();
-  hitbox: HitBox;
+  /** Hit boxes in the target's local space; a strike inside any of them counts. */
+  boxes: HitBox[];
+  private weak: WeakSpot[];
+  private modelUpdate?: (dt: number) => void;
   destroyed = false;
   /** Radius of the tree-free zone around the spawn point. */
   clearRadius = 22;
@@ -43,10 +54,16 @@ export class Target {
   constructor(public def: TargetDef) {
     const model = buildModel(def.id, def.marking);
     this.group.add(model.group);
-    this.hitbox = model.hitbox;
+    this.boxes = model.boxes;
+    this.weak = model.weak;
+    this.modelUpdate = model.update;
     this.crew = model.crew;
     this.mats = model.mats;
-    if (def.behaviour === 'wander') this.clearRadius = (def.arena ?? 45) + 12;
+    if (def.behaviour === 'wander') {
+      // keep the arena free of trees, including the room needed to turn round at its edge
+      const turnRadius = (def.speed ?? 0) / (def.turnRate ?? TURN_RATE);
+      this.clearRadius = (def.arena ?? 45) + 1.3 * turnRadius + 8;
+    }
   }
 
   get position() { return this.group.position; }
@@ -67,7 +84,9 @@ export class Target {
   /** Advance the movement by dt seconds (no-op for static or destroyed targets). */
   update(dt: number) {
     const behaviour = this.def.behaviour ?? 'static';
-    if (this.destroyed || behaviour === 'static') return;
+    if (this.destroyed) return;
+    this.modelUpdate?.(dt);
+    if (behaviour === 'static') return;
 
     if (behaviour === 'road') {
       if (this.position.z < -ROAD_HALF_LENGTH) this.heading = -Math.PI / 2;      // turn round, drive towards +Z
@@ -82,7 +101,7 @@ export class Target {
         this.turnTimer = (this.def.turnEverySec ?? 4) * (0.6 + 0.8 * Math.random());
       }
       const diff = wrapPi(this.wantHeading - this.heading);
-      const maxTurn = TURN_RATE * dt;
+      const maxTurn = (this.def.turnRate ?? TURN_RATE) * dt;
       this.heading = wrapPi(this.heading + Math.max(-maxTurn, Math.min(maxTurn, diff)));
     }
 
@@ -93,12 +112,19 @@ export class Target {
     this.group.updateMatrixWorld();   // keep the hit test in step with the physics
   }
 
-  /** Is the point (world space) inside the hit box grown by `radius`? */
+  /** Is the point (world space) inside a hit box grown by `radius`? */
   contains(p: THREE.Vector3, radius: number) {
-    const local = this.group.worldToLocal(p.clone()).sub(this.hitbox.centre);
-    return Math.abs(local.x) < this.hitbox.half.x + radius &&
-           Math.abs(local.y) < this.hitbox.half.y + radius &&
-           Math.abs(local.z) < this.hitbox.half.z + radius;
+    const local = this.group.worldToLocal(p.clone());
+    return this.boxes.some((b) => inside(local, b, radius));
+  }
+
+  /** Score multiplier and name of the weak spot struck at `p` (x1 when none was hit). */
+  strike(p: THREE.Vector3) {
+    const local = this.group.worldToLocal(p.clone());
+    // `p` is the centre of the drone at first contact, about one radius outside the surface, so the weak-spot
+    // boxes in the model reach that far out; only a small tolerance is added here.
+    const spot = this.weak.find((w) => inside(local, w.box, 0.1));
+    return spot ? { mult: this.def.weakMult ?? 1, name: spot.name } : { mult: 1, name: '' };
   }
 
   /** Burnt-out vehicle; the crew is gone. */

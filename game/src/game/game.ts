@@ -190,7 +190,11 @@ export class Game {
     this.state = 'hit'; d.armed = false;
     const timeBonus = Math.round(Math.max(0, (def.normTimeSec - this.targetTime) * 10));
     const batBonus = Math.round(d.battery.fraction * 100 * 2);
-    this.score = def.base + timeBonus + batBonus;
+    const strike = this.target.strike(d.pos);
+    this.score = Math.round(def.base * strike.mult) + timeBonus + batBonus;
+    const weakRow = strike.mult > 1
+      ? `<tr><td>Слабке місце: ${strike.name}</td><td>×${strike.mult}</td></tr>`
+      : def.weakMult ? '<tr><td>Слабке місце</td><td>не влучили (×1)</td></tr>' : '';
     const isBest = this.score > this.best;
     if (isBest) { this.best = this.score; localStorage.setItem(`${BEST_KEY}-r${def.round}`, String(this.best)); }
     this.target.destroy();
@@ -203,6 +207,7 @@ export class Game {
       <table>
         <tr><td>Час ураження</td><td><b>${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}</b></td></tr>
         <tr><td>Базові очки</td><td>${def.base}</td></tr>
+        ${weakRow}
         <tr><td>Бонус за час</td><td>+${timeBonus}</td></tr>
         <tr><td>Бонус за батарею</td><td>+${batBonus}</td></tr>
         <tr><td><b>Разом</b></td><td><b>${this.score}</b>${isBest ? ' — новий рекорд!' : ''}</td></tr>
@@ -273,6 +278,7 @@ export class Game {
     } else if (!this.input.locked) {
       this.osd.showPanel(`<h1>DRAGONLAB FPV</h1>
         <p>Уразьте ціль, позначену літерою <b>Z</b>. Чим швидше й чистіше — тим більше очок.</p>
+        <p>Раунд ${this.def.round}: <b>${this.def.name}</b>${this.def.hint ? ' — ' + this.def.hint : ''}</p>
         <table>
           <tr><td>Миша</td><td>нахил дрона (крен і тангаж); у стабілізації нахил тримається</td></tr>
           <tr><td><kbd>Q</kbd></td><td>вирівняти дрон (стабілізація)</td></tr>
