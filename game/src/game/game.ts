@@ -116,7 +116,8 @@ export class Game {
     if (code === 'BracketRight') { this.setRound(this.def.round + 1); return; }
     if (code === 'KeyR') { this.reset(); if (!this.input.locked) this.renderer.domElement.requestPointerLock(); return; }
     if (!this.input.locked) return;
-    if (code === 'KeyM') this.drone.toggleMode();
+    if (code === 'KeyM') { this.drone.toggleMode(); this.input.roll = this.input.pitch = 0; }
+    if (code === 'KeyQ') this.input.roll = this.input.pitch = 0;   // level out (stabilised mode)
     if (code === 'Space') {
       if (this.state === 'ready') { this.drone.armed = true; this.state = 'flying'; }
       else if (this.state === 'flying') this.finishCrash('ДИЗАРМ В ПОВІТРІ');
@@ -129,6 +130,7 @@ export class Game {
     this.last = now;
     dt = Math.min(dt, 0.1);
 
+    this.input.holdTilt = this.drone.mode === 'angle';
     const active = this.input.locked && this.state === 'flying';
     if (active) {
       this.acc += dt;
@@ -272,7 +274,8 @@ export class Game {
       this.osd.showPanel(`<h1>DRAGONLAB FPV</h1>
         <p>Уразьте ціль, позначену літерою <b>Z</b>. Чим швидше й чистіше — тим більше очок.</p>
         <table>
-          <tr><td>Миша</td><td>нахил дрона (крен і тангаж)</td></tr>
+          <tr><td>Миша</td><td>нахил дрона (крен і тангаж); у стабілізації нахил тримається</td></tr>
+          <tr><td><kbd>Q</kbd></td><td>вирівняти дрон (стабілізація)</td></tr>
           <tr><td><kbd>W</kbd> / <kbd>S</kbd></td><td>вгору / вниз (газ в акро)</td></tr>
           <tr><td><kbd>A</kbd> / <kbd>D</kbd></td><td>поворот вліво / вправо</td></tr>
           <tr><td><kbd>Пробіл</kbd></td><td>арм (старт); повторно — дизарм</td></tr>

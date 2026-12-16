@@ -8,6 +8,8 @@ export class Input {
   locked = false;
   sensitivity = 0.0035;
   invertY = false;
+  /** Stabilised mode: the mouse stick keeps its position instead of springing back to centre. */
+  holdTilt = false;
 
   private keys = new Set<string>();
   private onEdge: ((code: string) => void)[] = [];
@@ -16,7 +18,7 @@ export class Input {
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
       this.keys.add(e.code);
-      if (['Space', 'KeyM', 'KeyR', 'KeyP'].includes(e.code)) e.preventDefault();
+      if (['Space', 'KeyM', 'KeyR', 'KeyP', 'KeyQ'].includes(e.code)) e.preventDefault();
       this.onEdge.forEach((f) => f(e.code));
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
@@ -41,8 +43,8 @@ export class Input {
   update(dt: number) {
     const clamp = (v: number) => Math.max(-1, Math.min(1, v));
     const decay = Math.exp(-dt * 2.6);
-    this.roll = clamp(this.roll) * decay;
-    this.pitch = clamp(this.pitch) * decay;
+    this.roll = clamp(this.roll) * (this.holdTilt ? 1 : decay);
+    this.pitch = clamp(this.pitch) * (this.holdTilt ? 1 : decay);
     const target = (this.held('KeyD') ? 1 : 0) - (this.held('KeyA') ? 1 : 0);
     this.yaw += (target - this.yaw) * Math.min(1, dt * 8);
     this.climb = (this.held('KeyW') ? 1 : 0) - (this.held('KeyS') ? 1 : 0);
