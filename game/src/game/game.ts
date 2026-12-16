@@ -10,12 +10,12 @@ type State = 'ready' | 'flying' | 'hit' | 'crashed';
 
 const STEP = 1 / 240;
 const MIN_HIT_SPEED = 5;        // m/s: slower contact does not count as a strike
-const BEST_KEY = 'dragonlab-fpv-best';
+// v2: records from the placeholder-model builds are ignored.
+const BEST_KEY = 'dragonlab-fpv-best-v2';
 const ROUNDS = targetsData.rounds as TargetDef[];
 
-/** Best score is kept per round; round 1 also reads the key used before rounds existed. */
-const bestFor = (round: number) =>
-  Number(localStorage.getItem(`${BEST_KEY}-r${round}`) || (round === 1 ? localStorage.getItem(BEST_KEY) : 0) || 0);
+/** Best score is kept per round. */
+const bestFor = (round: number) => Number(localStorage.getItem(`${BEST_KEY}-r${round}`) || 0);
 
 /** Round from the page address (?round=N), clamped to the existing rounds. */
 function roundFromUrl() {
