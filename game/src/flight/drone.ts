@@ -27,6 +27,8 @@ export class Drone {
   throttle = 0;            // 0..1 actually applied
   manualThrottle = 0;      // acro stick position
   onGround = true;
+  /** Hits taken from enemy fire; each costs some thrust. */
+  damage = 0;
   private yaw = 0;
 
   reset(pos: THREE.Vector3, yaw: number) {
@@ -34,7 +36,7 @@ export class Drone {
     this.yaw = yaw;
     this.quat.setFromEuler(new THREE.Euler(0, yaw, 0, 'YXZ'));
     this.battery.reset();
-    this.armed = false; this.throttle = 0; this.manualThrottle = 0; this.onGround = true;
+    this.armed = false; this.throttle = 0; this.manualThrottle = 0; this.onGround = true; this.damage = 0;
   }
 
   toggleMode() {
@@ -46,6 +48,8 @@ export class Drone {
   up() { return new THREE.Vector3(0, 1, 0).applyQuaternion(this.quat); }
   forward() { return new THREE.Vector3(0, 0, -1).applyQuaternion(this.quat); }
   get speed() { return this.vel.length(); }
+  /** Share of full thrust available (battery state and damage). */
+  get thrustScale() { return this.battery.thrustFactor * (1 - 0.12 * this.damage); }
 
   /** Roll/pitch as shown on the artificial horizon (radians, right/nose-up positive). */
   attitude() {
@@ -80,7 +84,7 @@ export class Drone {
         this.throttle = 0;
       } else {
         const accelY = G + 3.5 * (wantVy - this.vel.y);
-        const t = accelY / Math.max(0.5, up.y) / (TWR * G * Math.max(0.3, this.battery.thrustFactor));
+        const t = accelY / Math.max(0.5, up.y) / (TWR * G * Math.max(0.3, this.thrustScale));
         this.throttle = THREE.MathUtils.clamp(t, 0.02, 1);
       }
     } else {
@@ -91,7 +95,7 @@ export class Drone {
     }
 
     // --- forces ---
-    const thrust = this.throttle * TWR * G * this.battery.thrustFactor;
+    const thrust = this.throttle * TWR * G * this.thrustScale;
     const acc = up.multiplyScalar(thrust);
     acc.y -= G;
     const sp = this.vel.length();

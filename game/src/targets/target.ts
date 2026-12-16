@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildModel, type HitBox, type WeakSpot } from './models';
+import { buildModel, type HitBox, type WeakSpot, type UpdateCtx, type Model } from './models';
 
 export type { HitBox };
 
@@ -14,6 +14,9 @@ export interface TargetDef {
   arena?: number;         // wander: radius of the area around the spawn point, m
   weakMult?: number;      // score multiplier for a strike in a weak spot of the model
   hint?: string;          // shown in the menu
+  /** The target shoots back at the drone (infantry). */
+  fire?: { range: number; burstSec: number; baseHit: number; hitsToLose: number };
+  smokeEverySec?: number; // the target lays a smoke screen now and then (tank)
 }
 
 /** Targets that already have their own model; the others fall back to a placeholder jeep. */
@@ -36,16 +39,24 @@ const inside = (local: THREE.Vector3, b: HitBox, radius: number) =>
  */
 export class Target {
   group = new THREE.Group();
-  /** Hit boxes in the target's local space; a strike inside any of them counts. */
+  /** World-space effects of the target (smoke); add it to the scene next to `group`. */
+  fx: THREE.Group;
+  /** Hit boxes (local space) including cages; a strike inside any of them counts. */
   boxes: HitBox[];
-  private weak: WeakSpot[];
-  private modelUpdate?: (dt: number) => void;
+  /** Called with the world position of a muzzle when a soldier fires a burst. */
+  onBurst?: (from: THREE.Vector3) => void;
   destroyed = false;
   /** Radius of the tree-free zone around the spawn point. */
   clearRadius = 22;
+  private cages: HitBox[];
+  private weak: WeakSpot[];
+  private motion: Model['motion'];
+  private modelUpdate?: Model['update'];
+  private modelFxUpdate?: Model['fxUpdate'];
   private mats: THREE.MeshStandardMaterial[];
   /** Crew figures: they disappear when the target is destroyed (no bodies). */
   private crew: THREE.Object3D[];
+  private ctx: UpdateCtx;
   private home = new THREE.Vector3();
   private heading = 0;
   private wantHeading = 0;
@@ -54,11 +65,24 @@ export class Target {
   constructor(public def: TargetDef) {
     const model = buildModel(def.id, def.marking);
     this.group.add(model.group);
-    this.boxes = model.boxes;
+    this.fx = model.fx;
+    this.cages = model.cages;
+    this.boxes = [...model.boxes, ...model.cages];
     this.weak = model.weak;
+    this.motion = model.motion;
     this.modelUpdate = model.update;
+    this.modelFxUpdate = model.fxUpdate;
     this.crew = model.crew;
     this.mats = model.mats;
+    this.ctx = {
+      drone: null, destroyed: false,
+      cfg: { fireRange: def.fire?.range ?? 0, burstSec: def.fire?.burstSec ?? 1.6, smokeEverySec: def.smokeEverySec ?? 0 },
+      burst: (muzzle) => {
+        muzzle.updateWorldMatrix(true, false);
+        this.onBurst?.(muzzle.getWorldPosition(new THREE.Vector3()));
+      },
+      toWorld: (local) => this.group.localToWorld(local.clone()),
+    };
     if (def.behaviour === 'wander') {
       // keep the arena free of trees, including the room needed to turn round at its edge
       const turnRadius = (def.speed ?? 0) / (def.turnRate ?? TURN_RATE);
@@ -81,12 +105,16 @@ export class Target {
     this.group.updateMatrixWorld();
   }
 
-  /** Advance the movement by dt seconds (no-op for static or destroyed targets). */
-  update(dt: number) {
+  /**
+   * Advance the target by dt seconds. `dronePos` (world) is given while the drone is flying, so that the
+   * target can react to it (lie down and fire, lay smoke).
+   */
+  update(dt: number, dronePos: THREE.Vector3 | null = null) {
+    this.ctx.destroyed = this.destroyed;
+    this.ctx.drone = dronePos && !this.destroyed ? this.group.worldToLocal(dronePos.clone()) : null;
+    this.modelUpdate?.(dt, this.ctx);
     const behaviour = this.def.behaviour ?? 'static';
-    if (this.destroyed) return;
-    this.modelUpdate?.(dt);
-    if (behaviour === 'static') return;
+    if (this.destroyed || behaviour === 'static') return;
 
     if (behaviour === 'road') {
       if (this.position.z < -ROAD_HALF_LENGTH) this.heading = -Math.PI / 2;      // turn round, drive towards +Z
@@ -105,12 +133,15 @@ export class Target {
       this.heading = wrapPi(this.heading + Math.max(-maxTurn, Math.min(maxTurn, diff)));
     }
 
-    const v = this.def.speed ?? 0;
+    const v = (this.def.speed ?? 0) * this.motion.factor;
     this.position.x += Math.cos(this.heading) * v * dt;
     this.position.z -= Math.sin(this.heading) * v * dt;
     this.group.rotation.y = this.heading;
     this.group.updateMatrixWorld();   // keep the hit test in step with the physics
   }
+
+  /** Per rendered frame: animate the effects (smoke) even when the round is over. */
+  updateFx(dt: number) { this.modelFxUpdate?.(dt); }
 
   /** Is the point (world space) inside a hit box grown by `radius`? */
   contains(p: THREE.Vector3, radius: number) {
@@ -118,13 +149,15 @@ export class Target {
     return this.boxes.some((b) => inside(local, b, radius));
   }
 
-  /** Score multiplier and name of the weak spot struck at `p` (x1 when none was hit). */
+  /**
+   * Score multiplier and name of what was struck at `p` (the drone centre at first contact, about one drone radius
+   * outside the surface): x1 for a cage or ordinary armour, the round's multiplier for a weak spot.
+   */
   strike(p: THREE.Vector3) {
     const local = this.group.worldToLocal(p.clone());
-    // `p` is the centre of the drone at first contact, about one radius outside the surface, so the weak-spot
-    // boxes in the model reach that far out; only a small tolerance is added here.
+    if (this.cages.some((c) => inside(local, c, 0.3))) return { mult: 1, name: 'решітка', cage: true };
     const spot = this.weak.find((w) => inside(local, w.box, 0.1));
-    return spot ? { mult: this.def.weakMult ?? 1, name: spot.name } : { mult: 1, name: '' };
+    return spot ? { mult: this.def.weakMult ?? 1, name: spot.name, cage: false } : { mult: 1, name: '', cage: false };
   }
 
   /** Burnt-out vehicle; the crew is gone. */

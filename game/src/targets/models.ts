@@ -13,19 +13,43 @@ export interface HitBox { half: THREE.Vector3; centre: THREE.Vector3 }
 /** A part of the target that gives the weak-spot score multiplier when struck. */
 export interface WeakSpot { name: string; box: HitBox }
 
+/** What a model may use each physics step. */
+export interface UpdateCtx {
+  /** Drone position in the target's local space; null while the drone is not flying. */
+  drone: THREE.Vector3 | null;
+  destroyed: boolean;
+  /** Behaviour settings from the round data (0 = feature off). */
+  cfg: { fireRange: number; burstSec: number; smokeEverySec: number };
+  /** The soldier with this muzzle fires a burst at the drone. */
+  burst: (muzzle: THREE.Object3D) => void;
+  /** Local point -> world point (new vector). */
+  toWorld: (local: THREE.Vector3) => THREE.Vector3;
+}
+
 export interface Model {
   group: THREE.Group;
+  /** World-space effects (smoke); the game adds this group to the scene. */
+  fx: THREE.Group;
   /** Hit boxes (local space); a strike inside any of them counts. */
   boxes: HitBox[];
+  /** Protective cages: a strike here scores no weak-spot multiplier. */
+  cages: HitBox[];
   weak: WeakSpot[];
   /** Crew figures: they disappear when the target is destroyed (no bodies). */
   crew: THREE.Object3D[];
   mats: THREE.MeshStandardMaterial[];
-  /** Per-step animation (running figures); boxes may move with it. */
-  update?: (dt: number) => void;
+  /** Speed factor 0..1 set by the model (stops while soldiers lie down, slows in smoke). */
+  motion: { factor: number };
+  /** Per physics step: behaviour, firing, hit boxes that move with the figures. */
+  update?: (dt: number, ctx: UpdateCtx) => void;
+  /** Per rendered frame: animation of the world-space effects. */
+  fxUpdate?: (dt: number) => void;
 }
 
-interface Parts { boxes: HitBox[]; weak?: WeakSpot[]; update?: (dt: number) => void }
+interface Parts {
+  boxes: HitBox[]; cages?: HitBox[]; weak?: WeakSpot[]; motion?: { factor: number };
+  update?: Model['update']; fxUpdate?: Model['fxUpdate'];
+}
 const hb = (half: V3, centre: V3): HitBox => ({ half: vec(half), centre: vec(centre) });
 
 /** White painted marking (decal) drawn on a canvas; used on roof and sides of every target. */
@@ -50,6 +74,28 @@ function decal(tex: THREE.Texture, w: number, h: number) {
     new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
 }
 
+/** Disruptive-pattern camouflage for uniforms and helmet covers. */
+function camoTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#566038';
+  g.fillRect(0, 0, 128, 128);
+  const cols = ['#3f4a2b', '#6b6f45', '#2f3a22', '#7a7552'];
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 46; i++) {
+    g.fillStyle = cols[i % 4];
+    g.beginPath();
+    g.ellipse(rnd() * 128, rnd() * 128, 6 + rnd() * 14, 4 + rnd() * 9, rnd() * Math.PI, 0, Math.PI * 2);
+    g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 /** Elbow / knee position for a two-bone limb from `a` to `b`; the joint bends towards `pole`. */
 function twoBone(a: THREE.Vector3, b: THREE.Vector3, l1: number, l2: number, pole: THREE.Vector3) {
   const ab = b.clone().sub(a);
@@ -69,8 +115,10 @@ class Builder {
   readonly group = new THREE.Group();
   readonly crew: THREE.Object3D[] = [];
   readonly mats: THREE.MeshStandardMaterial[] = [];
+  readonly fx = new THREE.Group();
   private crewMode = false;
   private markTex: THREE.Texture;
+  private camo?: THREE.Texture;
 
   constructor(marking: string) { this.markTex = markingTexture(marking); }
 
@@ -78,6 +126,10 @@ class Builder {
     const m = new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...extra });
     this.mats.push(m);
     return m;
+  }
+  camoMat() {
+    this.camo ??= camoTexture();
+    return this.mat(0xffffff, 0.95, { map: this.camo });
   }
   glass() { return this.mat(0xa7bdc8, 0.1, { transparent: true, opacity: 0.28, depthWrite: false }); }
 
@@ -93,6 +145,13 @@ class Builder {
     mesh.position.set(pos[0], pos[1], pos[2]);
     mesh.rotation.set(rot[0], rot[1], rot[2]);
     return this.put(mesh, parent);
+  }
+
+  /** Plain (not rounded) box: cheap, for rods and lattices. */
+  bar(size: V3, m: THREE.Material, pos: V3) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(size[0], size[1], size[2]), m);
+    mesh.position.set(pos[0], pos[1], pos[2]);
+    return this.put(mesh);
   }
 
   /** Cylinder with its axis along x, y or z. */
@@ -186,18 +245,65 @@ class Builder {
     return this.put(mesh);
   }
 
-  /** Anti-drone cage: a lattice of thin rods over [x0..x1] x [z0..z1] at height y, on short posts. */
+  /** Anti-drone cage roof: a lattice of thin rods over [x0..x1] x [z0..z1] at height y, on short posts. */
   grate(x0: number, x1: number, z0: number, z1: number, y: number, m: THREE.Material, step = 0.3, post = 0.35) {
-    const nx = Math.round((x1 - x0) / step), nz = Math.round((z1 - z0) / step);
-    for (let i = 0; i <= nz; i++) this.box([x1 - x0, 0.03, 0.03], m, [(x0 + x1) / 2, y, z0 + ((z1 - z0) * i) / nz], 0.01);
-    for (let i = 0; i <= nx; i++) this.box([0.03, 0.03, z1 - z0], m, [x0 + ((x1 - x0) * i) / nx, y + 0.03, (z0 + z1) / 2], 0.01);
-    for (const x of [x0, x1]) for (const z of [z0, z1]) this.box([0.04, post, 0.04], m, [x, y - post / 2, z], 0.01);
+    const nx = Math.max(1, Math.round((x1 - x0) / step)), nz = Math.max(1, Math.round((z1 - z0) / step));
+    for (let i = 0; i <= nz; i++) this.bar([x1 - x0, 0.03, 0.03], m, [(x0 + x1) / 2, y, z0 + ((z1 - z0) * i) / nz]);
+    for (let i = 0; i <= nx; i++) this.bar([0.03, 0.03, z1 - z0], m, [x0 + ((x1 - x0) * i) / nx, y + 0.03, (z0 + z1) / 2]);
+    if (post > 0) for (const x of [x0, x1]) for (const z of [z0, z1]) this.bar([0.04, post, 0.04], m, [x, y - post / 2, z]);
   }
 
-  /** A running figure with swinging arms and legs; `pose(phase)` animates it. */
+  /** Vertical slat screen in a plane x = const (`along: 'z'`) or z = const (`along: 'x'`). */
+  screen(along: 'x' | 'z', c: number, a0: number, a1: number, y0: number, y1: number, m: THREE.Material, step = 0.22) {
+    const n = Math.max(1, Math.round((a1 - a0) / step)), h = y1 - y0;
+    for (let i = 0; i <= n; i++) {
+      const a = a0 + ((a1 - a0) * i) / n;
+      this.bar([0.03, h, 0.03], m, along === 'z' ? [c, y0 + h / 2, a] : [a, y0 + h / 2, c]);
+    }
+    for (const y of [y0, y1]) {
+      this.bar(along === 'z' ? [0.03, 0.03, a1 - a0] : [a1 - a0, 0.03, 0.03], m, along === 'z' ? [c, y, (a0 + a1) / 2] : [(a0 + a1) / 2, y, c]);
+    }
+  }
+
+  /** A generic assault rifle (prop) pointing along +X, origin at the receiver; with a muzzle point and a muzzle flash. */
+  rifle() {
+    const metal = this.mat(0x23262a, 0.5), wood = this.mat(0x5a4029, 0.8), poly = this.mat(0x1c1d1b, 0.7);
+    const g = new THREE.Group();
+    const add = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, rz = 0) => {
+      const o = new THREE.Mesh(geo, m);
+      o.position.set(x, y, z);
+      o.rotation.z = rz;
+      g.add(o);
+      return o;
+    };
+    add(new RoundedBoxGeometry(0.34, 0.075, 0.05, 2, 0.012), metal, 0, 0, 0);              // receiver
+    add(new RoundedBoxGeometry(0.24, 0.06, 0.052, 2, 0.015), wood, 0.27, -0.01, 0);        // handguard
+    add(new THREE.CylinderGeometry(0.011, 0.011, 0.5, 8), metal, 0.42, 0.008, 0, Math.PI / 2);   // barrel
+    add(new THREE.CylinderGeometry(0.008, 0.008, 0.3, 6), metal, 0.3, 0.045, 0, Math.PI / 2);    // gas tube
+    add(new THREE.BoxGeometry(0.012, 0.04, 0.012), metal, 0.6, 0.03, 0);                   // front sight
+    add(new THREE.CylinderGeometry(0.017, 0.017, 0.05, 8), metal, 0.68, 0.008, 0, Math.PI / 2);  // muzzle device
+    add(new RoundedBoxGeometry(0.05, 0.17, 0.04, 2, 0.01), poly, 0.07, -0.11, 0, 0.28);    // magazine
+    add(new RoundedBoxGeometry(0.035, 0.09, 0.04, 2, 0.01), poly, -0.09, -0.07, 0, -0.3);  // pistol grip
+    add(new RoundedBoxGeometry(0.28, 0.06, 0.035, 2, 0.01), wood, -0.3, -0.02, 0, -0.1);   // stock
+    const muzzle = new THREE.Object3D();
+    muzzle.position.set(0.72, 0.008, 0);
+    g.add(muzzle);
+    const flash = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffc060 }));
+    flash.position.set(0.77, 0.008, 0);
+    flash.scale.set(1.8, 1, 1);
+    flash.visible = false;
+    g.add(flash);
+    return { group: g, muzzle, flash };
+  }
+
+  /**
+   * A soldier on foot with a rifle: camouflage uniform, plate carrier with pouches, backpack, helmet with a cover,
+   * goggles, knee pads, boots. `pose(phase, lie)`: running (phase) and lying prone behind the rifle (lie 0..1).
+   * The group faces +X; rotate it about y to face another way.
+   */
   runner() {
-    const uniform = this.mat(0x4f5738, 0.95), vest = this.mat(0x3b4230, 0.9), dark = this.mat(0x1d1e1b, 0.9),
-      helmetM = this.mat(0x434b30, 0.75), face = this.mat(0x3a392f, 0.95);
+    const uniform = this.camoMat(), helmetM = this.camoMat(), vest = this.mat(0x3b4230, 0.9), dark = this.mat(0x1d1e1b, 0.9),
+      face = this.mat(0x3a392f, 0.95), pack = this.mat(0x353b29, 0.95), glasses = this.mat(0x15171a, 0.25), skin = this.mat(0xb48a6a, 0.8);
     const g = new THREE.Group();
     this.group.add(g);
     this.crew.push(g);
@@ -214,49 +320,88 @@ class Builder {
       return o;
     };
     const body = pivot(g, 0, 0.95, 0);
-    body.rotation.z = -0.22;
-    this.box([0.22, 0.5, 0.4], uniform, [0, 0.27, 0], 0.07, [0, 0, 0], body);
-    this.box([0.06, 0.32, 0.3], vest, [0.14, 0.3, 0], 0.02, [0, 0, 0], body);
-    this.box([0.05, 0.32, 0.3], vest, [-0.135, 0.3, 0], 0.02, [0, 0, 0], body);
-    for (const z of [-0.1, 0, 0.1]) this.box([0.07, 0.11, 0.08], dark, [0.19, 0.2, z], 0.02, [0, 0, 0], body);
+    this.box([0.22, 0.5, 0.4], uniform, [0, 0.27, 0], 0.07, [0, 0, 0], body);                  // torso
+    this.box([0.24, 0.07, 0.38], dark, [0, 0.03, 0], 0.02, [0, 0, 0], body);                    // belt
+    this.box([0.06, 0.34, 0.32], vest, [0.14, 0.31, 0], 0.02, [0, 0, 0], body);                 // chest plate
+    this.box([0.05, 0.34, 0.32], vest, [-0.135, 0.31, 0], 0.02, [0, 0, 0], body);               // back plate
+    for (const z of [-0.11, 0, 0.11]) this.box([0.07, 0.12, 0.08], dark, [0.19, 0.2, z], 0.02, [0, 0, 0], body);   // magazine pouches
+    for (const z of [-0.13, 0.13]) this.box([0.04, 0.3, 0.05], vest, [0, 0.43, z], 0.01, [0, 0, 0], body);          // shoulder straps
+    this.box([0.2, 0.36, 0.3], pack, [-0.25, 0.34, 0], 0.05, [0, 0, 0], body);                  // backpack
+    this.box([0.14, 0.12, 0.26], pack, [-0.28, 0.1, 0], 0.04, [0, 0, 0], body);                 // lower pouch
+    mesh(new THREE.CylinderGeometry(0.052, 0.058, 0.1, 10), face, body, 0.02, 0.57, 0);         // neck
     const head = mesh(new THREE.SphereGeometry(0.108, 12, 10), face, body, 0.04, 0.72, 0);
     head.scale.set(1, 1.1, 0.95);
-    const helmet = mesh(new THREE.SphereGeometry(0.135, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), helmetM, body, 0.04, 0.735, 0);
-    helmet.scale.set(1.12, 1, 1.05);
+    this.box([0.045, 0.045, 0.17], glasses, [0.125, 0.745, 0], 0.012, [0, 0, 0], body);         // goggles
+    this.box([0.03, 0.03, 0.1], skin, [0.13, 0.69, 0], 0.01, [0, 0, 0], body);                  // face below the goggles
+    const helmet = mesh(new THREE.SphereGeometry(0.135, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), helmetM, body, 0.035, 0.74, 0);
+    helmet.scale.set(1.12, 1, 1.07);
+    for (const z of [-0.14, 0.14]) this.box([0.12, 0.05, 0.02], dark, [0.03, 0.715, z], 0.008, [0, 0, 0], body);   // side rails
 
-    const arms: { sh: THREE.Group; el: THREE.Group }[] = [], legs: { hip: THREE.Group; knee: THREE.Group }[] = [];
+    const legs: { hip: THREE.Group; knee: THREE.Group }[] = [];
     for (const sz of [-1, 1]) {
-      const sh = pivot(body, 0, 0.5, sz * 0.2);
-      mesh(new THREE.CapsuleGeometry(0.05, 0.2, 4, 8), uniform, sh, 0, -0.15, 0);
-      const el = pivot(sh, 0, -0.3, 0);
-      mesh(new THREE.CapsuleGeometry(0.042, 0.18, 4, 8), uniform, el, 0, -0.135, 0);
-      mesh(new THREE.SphereGeometry(0.05, 8, 6), dark, el, 0, -0.28, 0);
-      arms.push({ sh, el });
-
       const hip = pivot(g, 0, 0.95, sz * 0.1);
-      mesh(new THREE.CapsuleGeometry(0.075, 0.28, 4, 8), uniform, hip, 0, -0.215, 0);
+      mesh(new THREE.CapsuleGeometry(0.078, 0.28, 4, 8), uniform, hip, 0, -0.215, 0);
       const knee = pivot(hip, 0, -0.43, 0);
-      mesh(new THREE.CapsuleGeometry(0.06, 0.31, 4, 8), uniform, knee, 0, -0.215, 0);
-      mesh(new THREE.BoxGeometry(0.3, 0.11, 0.11), dark, knee, 0.07, -0.47, 0);
+      mesh(new THREE.CapsuleGeometry(0.062, 0.31, 4, 8), uniform, knee, 0, -0.215, 0);
+      mesh(new THREE.SphereGeometry(0.07, 8, 6), dark, knee, 0.045, 0.01, 0);                   // knee pad
+      mesh(new THREE.BoxGeometry(0.3, 0.1, 0.11), dark, knee, 0.07, -0.465, 0);                 // boot
+      mesh(new THREE.BoxGeometry(0.31, 0.03, 0.12), pack, knee, 0.07, -0.515, 0);               // sole
       legs.push({ hip, knee });
     }
-    const pose = (phase: number) => {
-      const a = Math.sin(phase);
-      legs[0].hip.rotation.z = 0.9 * a;
-      legs[1].hip.rotation.z = -0.9 * a;
-      legs[0].knee.rotation.z = -(0.25 + 0.9 * Math.max(0, Math.cos(phase)));
-      legs[1].knee.rotation.z = -(0.25 + 0.9 * Math.max(0, -Math.cos(phase)));
-      arms[0].sh.rotation.z = -0.7 * a;
-      arms[1].sh.rotation.z = 0.7 * a;
-      arms[0].el.rotation.z = arms[1].el.rotation.z = 1.1;
-      body.position.y = 0.95 + 0.03 * Math.abs(Math.cos(phase));
+
+    // rifle, carried at the chest or aimed along the ground; arms are posed to the rifle every frame
+    const rifle = this.rifle();
+    g.add(rifle.group);
+    const bones = [0, 1].map(() => {
+      const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.2, 4, 8), uniform);
+      const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.186, 4, 8), uniform);
+      const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), uniform);
+      const glove = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), dark);
+      g.add(upper, fore, shoulder, glove);
+      return { upper, fore, shoulder, glove };
+    });
+    const Y = new THREE.Vector3(0, 1, 0);
+    const bone = (m: THREE.Mesh, a: THREE.Vector3, b: THREE.Vector3) => {
+      m.position.copy(a).add(b).multiplyScalar(0.5);
+      m.quaternion.setFromUnitVectors(Y, b.clone().sub(a).normalize());
     };
-    pose(0);
-    return { group: g, pose };
+    const grips: V3[] = [[0.26, -0.05, 0], [-0.09, -0.1, 0]];   // left hand on the handguard, right hand on the grip (rifle space)
+
+    const pose = (phase: number, lie: number) => {
+      const stand = 1 - lie;
+      body.position.set(-0.55 * lie, 0.95 - 0.78 * lie + 0.03 * Math.abs(Math.cos(phase)) * stand, 0);
+      body.rotation.z = -0.22 - 1.23 * lie;
+      body.updateMatrix();
+      legs.forEach((l, i) => {
+        const sign = i === 0 ? 1 : -1, sz = i === 0 ? -1 : 1;
+        l.hip.position.set(-0.55 * lie, 0.95 - 0.78 * lie, sz * 0.1);
+        l.hip.rotation.z = 0.9 * Math.sin(phase) * sign * stand - 1.5 * lie;
+        l.knee.rotation.z = -(0.25 + 0.9 * Math.max(0, sign * Math.cos(phase))) * stand;
+      });
+      const standPos = new THREE.Vector3(0.2, 0.3, 0).applyMatrix4(body.matrix);
+      rifle.group.position.set(standPos.x * stand + 0.2 * lie, standPos.y * stand + 0.12 * lie, 0);
+      rifle.group.rotation.z = -0.22 * stand + 0.04 * lie;
+      rifle.group.updateMatrix();
+      [-1, 1].forEach((sz, i) => {
+        const sh = new THREE.Vector3(0, 0.5, sz * 0.2).applyMatrix4(body.matrix);
+        const hand = vec(grips[i]).applyMatrix4(rifle.group.matrix);
+        const elbow = twoBone(sh, hand, 0.3, 0.27, new THREE.Vector3(-0.2, -0.8, sz * 0.8));
+        bone(bones[i].upper, sh, elbow);
+        bone(bones[i].fore, elbow, hand);
+        bones[i].shoulder.position.copy(sh);
+        bones[i].glove.position.copy(hand);
+      });
+    };
+    pose(0, 0);
+    return { group: g, pose, muzzle: rifle.muzzle, flash: rifle.flash };
   }
 
   finish(p: Parts): Model {
-    return { group: this.group, crew: this.crew, mats: this.mats, boxes: p.boxes, weak: p.weak ?? [], update: p.update };
+    return {
+      group: this.group, fx: this.fx, crew: this.crew, mats: this.mats,
+      boxes: p.boxes, cages: p.cages ?? [], weak: p.weak ?? [], motion: p.motion ?? { factor: 1 },
+      update: p.update, fxUpdate: p.fxUpdate,
+    };
   }
 
   /**
@@ -264,8 +409,8 @@ class Builder {
    * Hands and feet are placed on controls; elbows and knees follow. `mark` paints the marking on the back plate.
    */
   soldier(o: { hip: V3; lean: number; hands: [V3, V3]; feet: [V3, V3]; mark?: boolean }) {
-    const uniform = this.mat(0x4f5738, 0.95), vest = this.mat(0x3b4230, 0.9), dark = this.mat(0x1d1e1b, 0.9),
-      helmetM = this.mat(0x434b30, 0.75), face = this.mat(0x3a392f, 0.95), skin = this.mat(0xb48a6a, 0.8);
+    const uniform = this.camoMat(), vest = this.mat(0x3b4230, 0.9), dark = this.mat(0x1d1e1b, 0.9),
+      helmetM = this.camoMat(), face = this.mat(0x3a392f, 0.95), skin = this.mat(0xb48a6a, 0.8);
     const was = this.crewMode;
     this.crewMode = true;
 
@@ -484,21 +629,70 @@ function buildMotorbike(b: Builder): HitBox {
 
 // ------------------------------------------------------------------------------------ assault group (round 4)
 
+/**
+ * Four riflemen. They run across the field and spread out; when the drone comes within range they drop prone
+ * (a small target), turn to the drone and fire bursts, then get up and run on.
+ */
 function buildInfantry(b: Builder): Parts {
   const base: [number, number][] = [[0, 0], [-1.3, -1.5], [-1.3, 1.5], [-2.6, 0.2]];
-  const runners = base.map((o, i) => ({ r: b.runner(), o, phase: i * 1.7 }));
+  const motion = { factor: 1 };
+  const units = base.map((o, i) => ({
+    r: b.runner(), o, phase: i * 1.7, yaw: 0, fireT: 0.6 + Math.random() * 1.4, flashT: 0, pos: new THREE.Vector3(),
+  }));
   const boxes = base.map((o) => hb([0.55, 1.0, 0.55], [o[0], 1.0, o[1]]));
-  let t = 0;
-  const place = () => {
-    const spread = 1 + 2.5 * Math.min(1, t / 5);          // the group runs apart over the first seconds
-    runners.forEach(({ r, o, phase }, i) => {
-      r.group.position.set(o[0] * spread, 0, o[1] * spread);
-      boxes[i].centre.set(o[0] * spread, 1.0, o[1] * spread);
-      r.pose(phase + t * 2 * Math.PI * 2.4);
+  let state: 'run' | 'down' | 'cover' | 'up' = 'run';
+  let lie = 0, runT = 0, coverT = 0, spreadT = 0, runPhase = 0;
+
+  const update = (dt: number, ctx: UpdateCtx) => {
+    const dr = ctx.destroyed ? null : ctx.drone;
+    const threatened = !!dr && ctx.cfg.fireRange > 0 && Math.hypot(dr.x, dr.z) < ctx.cfg.fireRange;
+    switch (state) {
+      case 'run':
+        runT += dt;
+        if (threatened && runT > 4 + Math.random() * 0.01) state = 'down';
+        break;
+      case 'down':
+        lie = Math.min(1, lie + dt / 0.5);
+        if (lie >= 1) { state = 'cover'; coverT = 3.5 + Math.random() * 2.5; }
+        break;
+      case 'cover':
+        coverT -= dt;
+        if (coverT <= 0 || !threatened) state = 'up';
+        break;
+      case 'up':
+        lie = Math.max(0, lie - dt / 0.5);
+        if (lie <= 0) { state = 'run'; runT = 0; }
+        break;
+    }
+    motion.factor = state === 'run' ? 1 : state === 'down' ? Math.max(0, 1 - lie * 2) : 0;
+    spreadT += dt * motion.factor;
+    runPhase += dt * 2 * Math.PI * 2.4 * (1 - lie);
+    const spread = 1 + 2.5 * Math.min(1, spreadT / 5);       // the group runs apart over the first seconds
+    units.forEach((u, i) => {
+      u.pos.set(u.o[0] * spread, 0, u.o[1] * spread);
+      const want = dr && lie > 0.2 ? Math.atan2(-(dr.z - u.pos.z), dr.x - u.pos.x) : 0;
+      const d = Math.atan2(Math.sin(want - u.yaw), Math.cos(want - u.yaw));
+      u.yaw += d * Math.min(1, dt * 6);
+      u.r.group.position.copy(u.pos);
+      u.r.group.rotation.y = u.yaw;
+      u.r.pose(u.phase + runPhase, lie);
+      boxes[i].half.set(0.55 + 0.3 * lie, 1.0 - 0.7 * lie, 0.55 + 0.3 * lie);
+      boxes[i].centre.set(u.pos.x, 1.0 - 0.7 * lie, u.pos.z);
+      if (state === 'cover' && lie >= 1 && dr) {
+        u.fireT -= dt;
+        if (u.fireT <= 0) {
+          ctx.burst(u.r.muzzle);
+          u.flashT = 0.26;
+          u.fireT = ctx.cfg.burstSec * (0.7 + 0.6 * Math.random());
+        }
+      }
+      u.flashT = Math.max(0, u.flashT - dt);
+      u.r.flash.visible = u.flashT > 0 && Math.floor(u.flashT * 14) % 2 === 0;
     });
   };
-  place();
-  return { boxes, update: (dt) => { t += dt; place(); } };
+  const ctx0: UpdateCtx = { drone: null, destroyed: false, cfg: { fireRange: 0, burstSec: 1, smokeEverySec: 0 }, burst: () => {}, toWorld: (v) => v.clone() };
+  update(0, ctx0);
+  return { boxes, motion, update };
 }
 
 // ------------------------------------------------------------------------------------ IFV (round 5)
@@ -538,7 +732,11 @@ function buildIfv(b: Builder): Parts {
   b.sideMarks(0.5, -0.6, 1.05, 1.625);
   b.sideMarks(0.5, 0.5, 2.27, 0.955);
   return {
-    boxes: [hb([3.4, 1.5, 1.6], [0.05, 1.55, 0])],
+    boxes: [
+      hb([3.3, 0.7, 1.3], [0, 1.35, 0]),                              // hull
+      hb([3.2, 0.55, 0.25], [0, 0.62, 1.4]), hb([3.2, 0.55, 0.25], [0, 0.62, -1.4]),   // tracks and skirts
+      hb([1.0, 0.33, 0.95], [0.55, 2.29, 0]),                         // turret
+    ],
     weak: [
       { name: 'дах', box: hb([2.9, 0.2, 1.25], [-0.3, 2.05, 0]) },
       { name: 'корма', box: hb([0.5, 0.7, 1.3], [-3.35, 1.35, 0]) },
@@ -572,9 +770,19 @@ function buildTank(b: Builder): Parts {
   b.cyl(0.13, 0.7, dark, [3.0, 2.15, 0], 'x');                                   // bore evacuator
   b.cyl(0.32, 0.18, paint, [-0.7, 2.5, 0.6], 'y');                               // commander cupola
   b.cyl(0.3, 0.06, dark, [-0.7, 2.44, -0.6], 'y');                               // loader hatch
-  for (const z of [-1.12, 1.12]) b.cyl(0.05, 0.25, dark, [0.8, 2.25, z], 'y', 8); // smoke dischargers
+  const dischargers: V3[] = [[0.8, 2.25, -1.12], [0.8, 2.25, 1.12]];
+  for (const d of dischargers) b.cyl(0.05, 0.25, dark, d, 'y', 8);               // smoke dischargers
   b.rod([-1.5, 2.4, -0.95], [-1.62, 4.2, -0.95], 0.008, dark);                   // antenna
-  b.grate(-0.2, 1.2, -1.0, 1.0, 2.78, cage, 0.28, 0.4);                           // anti-drone cage over the front of the turret roof
+
+  // anti-drone protection: roof cage over the gunner's side of the turret, side slat screens, a basket behind
+  // the turret, a cage over the front deck; the engine deck and the rear stay open
+  b.grate(-0.2, 1.2, -1.0, 1.0, 2.78, cage, 0.28, 0.4);                           // turret roof, front part
+  for (const z of [-1.45, 1.45]) b.screen('x', z, -1.35, 1.05, 1.95, 2.5, cage);    // turret side screens
+  b.grate(-2.35, -1.65, -1.0, 1.0, 2.75, cage, 0.25, 0);                          // basket roof
+  b.screen('z', -2.35, -1.0, 1.0, 1.95, 2.75, cage, 0.22);                        // basket rear
+  for (const z of [-1.0, 1.0]) b.screen('x', z, -2.35, -1.65, 1.95, 2.75, cage, 0.22);   // basket sides
+  b.grate(1.05, 2.45, -1.2, 1.2, 2.05, cage, 0.3, 0.3);                           // front deck cage
+  for (const z of [-1.97, 1.97]) b.screen('x', z, -2.4, 2.3, 1.02, 1.5, cage, 0.25);     // slat fences along the hull sides
 
   b.soldier({ hip: [-0.7, 2.25, 0.6], lean: 0.05, hands: [[-0.5, 2.62, 0.3], [-0.5, 2.62, 0.9]], feet: [[-0.6, 1.5, 0.5], [-0.6, 1.5, 0.7]] });
   b.soldier({ hip: [-0.7, 2.15, -0.6], lean: 0.05, hands: [[-0.5, 2.5, -0.9], [-0.5, 2.5, -0.3]], feet: [[-0.6, 1.5, -0.7], [-0.6, 1.5, -0.5]] });
@@ -582,13 +790,93 @@ function buildTank(b: Builder): Parts {
   b.roofMark(1.1, -0.95, 2.44);
   b.sideMarks(0.9, -0.2, 2.0, 1.305);
   b.sideMarks(0.5, -0.4, 1.25, 1.99);
+
+  // smoke screen: now and then the tank fires its dischargers and sits in the cloud for a few seconds
+  const motion = { factor: 1 };
+  const puffs: { mesh: THREE.Sprite; vel: THREE.Vector3; age: number; life: number }[] = [];
+  const pending: { delay: number; pos: THREE.Vector3; vel: THREE.Vector3 }[] = [];
+  const puffTex = (() => {                       // soft round puff: radial gradient, no hard edges
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d')!;
+    const grad = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+    grad.addColorStop(0, 'rgba(255,255,255,0.95)');
+    grad.addColorStop(0.55, 'rgba(255,255,255,0.45)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  })();
+  let timer = 6, slowT = 0;
+  const launch = (ctx: UpdateCtx) => {
+    slowT = 6;
+    const origin = ctx.toWorld(new THREE.Vector3(0, 0, 0));
+    for (let i = 0; i < 20; i++) {
+      const local = new THREE.Vector3(dischargers[i % 2][0] + (Math.random() - 0.5) * 5, 1.2 + Math.random() * 2.2, (Math.random() - 0.5) * 7);
+      const pos = ctx.toWorld(local);
+      const vel = pos.clone().sub(origin).setY(0);
+      if (vel.lengthSq() < 1e-4) vel.set(1, 0, 0);
+      vel.normalize().multiplyScalar(2 + Math.random() * 4).setY(0.4);
+      pending.push({ delay: i * 0.06, pos, vel });
+    }
+  };
+  const update = (dt: number, ctx: UpdateCtx) => {
+    if (ctx.destroyed) { motion.factor = 1; return; }
+    if (ctx.drone && ctx.cfg.smokeEverySec > 0 && Math.hypot(ctx.drone.x, ctx.drone.z) < 170) {
+      timer -= dt;
+      if (timer <= 0) { launch(ctx); timer = ctx.cfg.smokeEverySec * (0.8 + 0.4 * Math.random()); }
+    }
+    slowT = Math.max(0, slowT - dt);
+    motion.factor = slowT > 0 ? 0.3 : 1;
+    for (let i = pending.length - 1; i >= 0; i--) {
+      const q = pending[i];
+      q.delay -= dt;
+      if (q.delay > 0) continue;
+      pending.splice(i, 1);
+      const mat = new THREE.SpriteMaterial({ map: puffTex, color: 0xd6d6cf, transparent: true, opacity: 0, depthWrite: false });
+      const mesh = new THREE.Sprite(mat);
+      mesh.position.copy(q.pos);
+      mesh.scale.setScalar(1.6);
+      b.fx.add(mesh);
+      puffs.push({ mesh, vel: q.vel, age: 0, life: 10 + Math.random() * 3 });
+    }
+  };
+  const fxUpdate = (dt: number) => {
+    for (let i = puffs.length - 1; i >= 0; i--) {
+      const p = puffs[i];
+      p.age += dt;
+      if (p.age >= p.life) {
+        b.fx.remove(p.mesh);
+        (p.mesh.material as THREE.Material).dispose();
+        puffs.splice(i, 1);
+        continue;
+      }
+      p.vel.multiplyScalar(Math.exp(-1.3 * dt));
+      p.mesh.position.addScaledVector(p.vel, dt);
+      p.mesh.position.y += 0.25 * dt;
+      p.mesh.scale.setScalar(1.6 + 7 * (1 - Math.exp(-p.age * 0.5)));
+      (p.mesh.material as THREE.SpriteMaterial).opacity = 0.5 * Math.min(1, p.age / 0.5) * (1 - (p.age / p.life) ** 2);
+    }
+  };
+
   return {
-    boxes: [hb([3.5, 1.45, 1.95], [0.05, 1.55, 0])],
+    boxes: [
+      hb([3.4, 0.5, 1.45], [0.05, 1.25, 0]),                                          // hull
+      hb([3.45, 0.7, 0.4], [-0.1, 0.8, 1.55]), hb([3.45, 0.7, 0.4], [-0.1, 0.8, -1.55]),   // tracks and skirts
+      hb([1.9, 0.38, 1.28], [-0.1, 2.1, 0]),                                          // turret with the mantlet
+    ],
+    cages: [
+      hb([0.75, 0.25, 1.05], [0.5, 2.6, 0]),                                          // turret roof cage
+      hb([1.2, 0.3, 0.1], [-0.15, 2.22, 1.45]), hb([1.2, 0.3, 0.1], [-0.15, 2.22, -1.45]),   // turret side screens
+      hb([0.4, 0.45, 1.05], [-2.0, 2.35, 0]),                                         // basket behind the turret
+      hb([0.7, 0.3, 1.2], [1.75, 2.0, 0]),                                            // front deck cage
+    ],
     weak: [
       { name: 'моторний відсік', box: hb([1.5, 0.35, 1.5], [-2.0, 1.8, 0]) },
       { name: 'моторний відсік', box: hb([0.5, 0.6, 1.4], [-3.45, 1.4, 0]) },
       { name: 'стик башти', box: hb([1.9, 0.2, 1.65], [-0.2, 1.92, 0]) },
     ],
+    motion, update, fxUpdate,
   };
 }
 

@@ -43,6 +43,12 @@ export class Game {
   private message = '';
   private resultHtml = '';
   private resultAt = 0;
+  private tracers: { mesh: THREE.Mesh; from: THREE.Vector3; dir: THREE.Vector3; dist: number; s: number; wait: number; hit: boolean }[] = [];
+  private tracerGeo = new THREE.BoxGeometry(0.1, 0.1, 7);
+  private tracerMat = new THREE.MeshBasicMaterial({ color: 0xffe27a, fog: false });
+  private hits = 0;             // hits taken from enemy fire in this attempt
+  private underFire = 0;        // seconds left of the "under fire" warning
+  private hitMsg = 0;           // seconds left of the "damaged" message
   private explosion?: THREE.Mesh;
   private explosionAge = 0;
   private flash?: THREE.PointLight;
@@ -77,7 +83,10 @@ export class Game {
   private reset() {
     this.state = 'ready'; this.flightTime = 0; this.targetTime = 0; this.airborne = false;
     this.message = ''; this.resultHtml = '';
-    if (this.target) this.scene.remove(this.target.group);
+    if (this.target) this.scene.remove(this.target.group, this.target.fx);
+    this.tracers.forEach((t) => this.scene.remove(t.mesh));
+    this.tracers = [];
+    this.hits = 0; this.underFire = 0; this.hitMsg = 0;
     if (this.explosion) { this.scene.remove(this.explosion); this.explosion = undefined; }
     if (this.flash) { this.scene.remove(this.flash); this.flash = undefined; }
 
@@ -85,7 +94,8 @@ export class Game {
     const dist = 120 + Math.random() * 50;
     const side = this.def.behaviour === 'road' ? (Math.random() - 0.5) * 2 : (Math.random() - 0.5) * 70;
     this.target.place(side, -dist);
-    this.scene.add(this.target.group);
+    this.target.onBurst = (from) => this.fireBurst(from);
+    this.scene.add(this.target.group, this.target.fx);
 
     this.world.scatterTrees(350, [
       { x: 0, z: 0, r: 20 },
@@ -138,18 +148,67 @@ export class Game {
         this.drone.step(STEP, this.input);
         this.flightTime += STEP;
         if (this.airborne) this.targetTime += STEP;
-        this.target.update(STEP);
+        this.target.update(STEP, this.airborne ? this.drone.pos : null);
         this.collide();
         this.acc -= STEP;
         if (this.state !== 'flying') break;
       }
     } else this.acc = 0;
 
+    this.underFire = Math.max(0, this.underFire - dt);
+    this.hitMsg = Math.max(0, this.hitMsg - dt);
     this.updateExplosion(dt);
+    this.target.updateFx(dt);
+    this.updateTracers(dt);
     this.updateCamera();
     this.renderer.render(this.scene, this.camera);
     this.updateOsd();
     this.updatePanel();
+  }
+
+  /** A soldier fires a burst at the drone: three tracers; the burst hits with a chance that falls with distance and drone speed. */
+  private fireBurst(from: THREE.Vector3) {
+    const f = this.def.fire;
+    if (!f || this.state !== 'flying') return;
+    const dist = from.distanceTo(this.drone.pos);
+    const hit = Math.random() < Math.max(0.03, f.baseHit - dist / 500 - this.drone.speed / 80);
+    this.underFire = 1.5;
+    for (let i = 0; i < 3; i++) {
+      const end = this.drone.pos.clone();
+      const lastAndHit = hit && i === 2;
+      if (!lastAndHit) end.add(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize().multiplyScalar(1.5 + Math.random() * 3));
+      const dir = end.clone().sub(from).normalize();
+      const mesh = new THREE.Mesh(this.tracerGeo, this.tracerMat);
+      mesh.visible = false;
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
+      this.scene.add(mesh);
+      this.tracers.push({ mesh, from: from.clone(), dir, dist: from.distanceTo(end) * (lastAndHit ? 1 : 1.4), s: 0, wait: i * 0.09, hit: lastAndHit });
+    }
+  }
+
+  private updateTracers(dt: number) {
+    for (let i = this.tracers.length - 1; i >= 0; i--) {
+      const t = this.tracers[i];
+      t.wait -= dt;
+      if (t.wait > 0) continue;
+      t.mesh.visible = true;
+      t.s += 450 * dt;
+      t.mesh.position.copy(t.from).addScaledVector(t.dir, Math.max(0, t.s - 3.5));
+      if (t.s >= t.dist) {
+        this.scene.remove(t.mesh);
+        this.tracers.splice(i, 1);
+        if (t.hit) this.takeHit();
+      }
+    }
+  }
+
+  private takeHit() {
+    const f = this.def.fire;
+    if (!f || this.state !== 'flying') return;
+    this.hits++;
+    this.drone.damage = this.hits;
+    this.hitMsg = 1.2;
+    if (this.hits >= f.hitsToLose) this.finishCrash('ДРОН ЗБИТО ВОГНЕМ');
   }
 
   private collide() {
@@ -194,6 +253,7 @@ export class Game {
     this.score = Math.round(def.base * strike.mult) + timeBonus + batBonus;
     const weakRow = strike.mult > 1
       ? `<tr><td>Слабке місце: ${strike.name}</td><td>×${strike.mult}</td></tr>`
+      : strike.cage ? '<tr><td>Влучання в захисну решітку</td><td>×1</td></tr>'
       : def.weakMult ? '<tr><td>Слабке місце</td><td>не влучили (×1)</td></tr>' : '';
     const isBest = this.score > this.best;
     if (isBest) { this.best = this.score; localStorage.setItem(`${BEST_KEY}-r${def.round}`, String(this.best)); }
@@ -249,7 +309,9 @@ export class Game {
     const warnings: string[] = [];
     if (d.armed && d.battery.low) warnings.push('НИЗЬКА НАПРУГА');
     if (d.armed && d.battery.fraction < 0.1) warnings.push('БАТАРЕЯ');
-    let message = this.message;
+    if (this.state === 'flying' && this.underFire > 0) warnings.push('ПІД ВОГНЕМ');
+    if (this.state === 'flying' && this.hits > 0) warnings.push(`ПОШКОДЖЕНО ${this.hits}/${this.def.fire?.hitsToLose ?? 3}`);
+    let message = this.message || (this.hitMsg > 0 ? 'ВЛУЧАННЯ В ДРОН' : '');
     if (!message && this.state === 'ready' && this.input.locked) message = 'ПРОБІЛ — АРМ';
 
     const v = this.target.position.clone().setY(1).project(this.camera);
