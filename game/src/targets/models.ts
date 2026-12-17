@@ -343,33 +343,42 @@ class Builder {
       return o;
     };
     const body = pivot(g, 0, 0.95, 0);
-    this.box([0.22, 0.5, 0.4], uniform, [0, 0.27, 0], 0.07, [0, 0, 0], body);                  // torso
-    this.box([0.24, 0.07, 0.38], dark, [0, 0.03, 0], 0.02, [0, 0, 0], body);                    // belt
+    // a man's outline: broad chest and shoulders over a narrower waist, pelvis under the belt
+    this.box([0.24, 0.3, 0.44], uniform, [0, 0.37, 0], 0.09, [0, 0, 0], body);                 // chest
+    this.box([0.2, 0.2, 0.34], uniform, [0, 0.14, 0], 0.07, [0, 0, 0], body);                  // waist
+    this.box([0.21, 0.16, 0.36], uniform, [0, -0.04, 0], 0.07, [0, 0, 0], body);               // pelvis
+    this.box([0.23, 0.07, 0.37], dark, [0, 0.05, 0], 0.02, [0, 0, 0], body);                    // belt
+    for (const z of [-0.2, 0.2]) mesh(new THREE.SphereGeometry(0.075, 10, 8), uniform, body, 0, 0.47, z);   // deltoids
     this.box([0.06, 0.34, 0.32], vest, [0.14, 0.31, 0], 0.02, [0, 0, 0], body);                 // chest plate
     this.box([0.05, 0.34, 0.32], vest, [-0.135, 0.31, 0], 0.02, [0, 0, 0], body);               // back plate
     for (const z of [-0.11, 0, 0.11]) this.box([0.07, 0.12, 0.08], dark, [0.19, 0.2, z], 0.02, [0, 0, 0], body);   // magazine pouches
     for (const z of [-0.13, 0.13]) this.box([0.04, 0.3, 0.05], vest, [0, 0.43, z], 0.01, [0, 0, 0], body);          // shoulder straps
     this.box([0.2, 0.36, 0.3], pack, [-0.25, 0.34, 0], 0.05, [0, 0, 0], body);                  // backpack
     this.box([0.14, 0.12, 0.26], pack, [-0.28, 0.1, 0], 0.04, [0, 0, 0], body);                 // lower pouch
-    mesh(new THREE.CylinderGeometry(0.052, 0.058, 0.1, 10), face, body, 0.02, 0.57, 0);         // neck
-    const head = mesh(new THREE.SphereGeometry(0.108, 12, 10), face, body, 0.04, 0.72, 0);
+    mesh(new THREE.CylinderGeometry(0.06, 0.066, 0.08, 10), face, body, 0.02, 0.55, 0);          // neck
+    const head = mesh(new THREE.SphereGeometry(0.108, 12, 10), face, body, 0.04, 0.685, 0);
     head.scale.set(1, 1.1, 0.95);
-    this.box([0.045, 0.045, 0.17], glasses, [0.125, 0.745, 0], 0.012, [0, 0, 0], body);         // goggles
-    this.box([0.03, 0.03, 0.1], skin, [0.13, 0.69, 0], 0.01, [0, 0, 0], body);                  // face below the goggles
-    const helmet = mesh(new THREE.SphereGeometry(0.135, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), helmetM, body, 0.035, 0.74, 0);
+    this.box([0.045, 0.045, 0.17], glasses, [0.125, 0.71, 0], 0.012, [0, 0, 0], body);          // goggles
+    this.box([0.03, 0.03, 0.1], skin, [0.13, 0.655, 0], 0.01, [0, 0, 0], body);                 // face below the goggles
+    const helmet = mesh(new THREE.SphereGeometry(0.135, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), helmetM, body, 0.035, 0.705, 0);
     helmet.scale.set(1.12, 1, 1.07);
-    for (const z of [-0.14, 0.14]) this.box([0.12, 0.05, 0.02], dark, [0.03, 0.715, z], 0.008, [0, 0, 0], body);   // side rails
+    for (const z of [-0.14, 0.14]) this.box([0.12, 0.05, 0.02], dark, [0.03, 0.68, z], 0.008, [0, 0, 0], body);    // side rails
 
-    const legs: { hip: THREE.Group; knee: THREE.Group }[] = [];
+    const legs: { hip: THREE.Group; knee: THREE.Group; ankle: THREE.Group }[] = [];
     for (const sz of [-1, 1]) {
       const hip = pivot(g, 0, 0.95, sz * 0.1);
-      mesh(new THREE.CapsuleGeometry(0.078, 0.28, 4, 8), uniform, hip, 0, -0.215, 0);
+      const thigh = mesh(new THREE.CapsuleGeometry(0.085, 0.27, 4, 10), uniform, hip, 0.01, -0.215, 0);
+      thigh.scale.set(1.05, 1, 0.95);                                                           // a thigh, not a tube
+      mesh(new THREE.BoxGeometry(0.06, 0.12, 0.1), dark, hip, 0, -0.2, sz * 0.085);             // thigh pouch
       const knee = pivot(hip, 0, -0.43, 0);
-      mesh(new THREE.CapsuleGeometry(0.062, 0.31, 4, 8), uniform, knee, 0, -0.215, 0);
-      mesh(new THREE.SphereGeometry(0.07, 8, 6), dark, knee, 0.045, 0.01, 0);                   // knee pad
-      mesh(new THREE.BoxGeometry(0.3, 0.1, 0.11), dark, knee, 0.07, -0.465, 0);                 // boot
-      mesh(new THREE.BoxGeometry(0.31, 0.03, 0.12), pack, knee, 0.07, -0.515, 0);               // sole
-      legs.push({ hip, knee });
+      const shin = mesh(new THREE.CapsuleGeometry(0.066, 0.29, 4, 10), uniform, knee, -0.005, -0.2, 0);
+      shin.scale.set(1.1, 1, 0.9);                                                              // calf
+      mesh(new THREE.SphereGeometry(0.07, 8, 6), dark, knee, 0.05, 0.01, 0);                    // knee pad
+      const ankle = pivot(knee, 0, -0.44, 0);
+      this.box([0.27, 0.11, 0.11], dark, [0.06, -0.035, 0], 0.035, [0, 0, 0], ankle);           // boot
+      this.box([0.29, 0.03, 0.12], pack, [0.06, -0.09, 0], 0.01, [0, 0, 0], ankle);             // sole
+      mesh(new THREE.CylinderGeometry(0.068, 0.072, 0.12, 10), dark, ankle, 0, 0.04, 0);        // boot shaft
+      legs.push({ hip, knee, ankle });
     }
 
     // rifle, carried at the chest or aimed along the ground; arms are posed to the rifle every frame
@@ -390,16 +399,39 @@ class Builder {
     };
     const grips: V3[] = [[0.26, -0.05, 0], [-0.09, -0.1, 0]];   // left hand on the handguard, right hand on the grip (rifle space)
 
+    /**
+     * Running gait, one cycle per 2 pi of `phase` (the legs half a cycle apart): the thigh swings further forward
+     * than back; the knee folds hard while the leg swings through and stays a little bent under the load; the foot
+     * pushes off with the toe and lands flat; the body bounces twice a cycle (lowest at mid-stance), twists with
+     * the stride and rolls a little over the standing leg.
+     */
     const pose = (phase: number, lie: number) => {
       const stand = 1 - lie;
-      body.position.set(-0.55 * lie, 0.95 - 0.78 * lie + 0.03 * Math.abs(Math.cos(phase)) * stand, 0);
-      body.rotation.z = -0.22 - 1.23 * lie;
+      // leg angles first, so that the body can be set at a height where the standing foot meets the ground
+      const ang = [0, 1].map((i) => {
+        const p = phase + (i === 0 ? 0 : Math.PI);
+        const hip = 0.12 + 0.68 * Math.sin(p);                                     // +: thigh forward
+        const swing = Math.max(0, Math.sin(p + 1.4));
+        const knee = 0.25 + 1.3 * swing * swing + 0.22 * Math.max(0, -Math.cos(p)); // folding in the swing, give in stance
+        const toe = 0.55 * Math.max(0, -Math.sin(p) - 0.3) * (Math.cos(p) > 0 ? 1 : 0); // push-off as the leg leaves the ground
+        const a1 = hip * stand - 1.5 * lie, a2 = -knee * stand, a3 = (knee - hip) * stand - toe * stand + 0.15 * lie;
+        // lowest point of the sole below the hip (side view: thigh 0.43, shin 0.44, sole 0.105 under the ankle)
+        const k = a1 + a2, f = k + a3;
+        const ay = -0.43 * Math.cos(a1) - 0.44 * Math.cos(k);
+        const sole = Math.min(...[-0.085, 0.205].map((x) => ay + x * Math.sin(f) - 0.105 * Math.cos(f)));
+        return { a1, a2, a3, sole };
+      });
+      const low = 0.95 + Math.min(ang[0].sole, ang[1].sole);                       // lowest sole with the hip at 0.95
+      const bounce = -Math.min(0, low) - 0.5 * Math.max(0, low);                   // feet on the ground; half the airborne lift
+      body.position.set(-0.55 * lie, 0.95 - 0.78 * lie + bounce * stand, 0);
+      body.rotation.set(0.05 * Math.sin(phase) * stand, 0.14 * Math.sin(phase) * stand, -0.25 - 1.2 * lie - 0.03 * Math.cos(2 * phase) * stand);
       body.updateMatrix();
       legs.forEach((l, i) => {
-        const sign = i === 0 ? 1 : -1, sz = i === 0 ? -1 : 1;
-        l.hip.position.set(-0.55 * lie, 0.95 - 0.78 * lie, sz * 0.1);
-        l.hip.rotation.z = 0.9 * Math.sin(phase) * sign * stand - 1.5 * lie;
-        l.knee.rotation.z = -(0.25 + 0.9 * Math.max(0, sign * Math.cos(phase))) * stand;
+        const a = ang[i], sz = i === 0 ? -1 : 1;
+        l.hip.position.set(-0.55 * lie, 0.95 - 0.78 * lie + bounce * stand, sz * 0.1);
+        l.hip.rotation.z = a.a1;
+        l.knee.rotation.z = a.a2;
+        l.ankle.rotation.z = a.a3;                                                  // sole kept near level, toe down at push-off
       });
       const standPos = new THREE.Vector3(0.2, 0.3, 0).applyMatrix4(body.matrix);
       rifle.group.position.set(standPos.x * stand + 0.2 * lie, standPos.y * stand + 0.12 * lie, 0);
@@ -552,6 +584,7 @@ class Rifleman {
   private phase = Math.random() * 6;
   private yaw = this.heading;
   private speed = 4 + Math.random() * 1.8;
+  private v = 0;
 
   constructor(b: Builder, parent: THREE.Object3D, pos: THREE.Vector3) {
     this.r = b.runner(parent);
@@ -592,13 +625,16 @@ class Rifleman {
       else if (this.turnT <= 0) { this.want = this.heading + (Math.random() - 0.5) * 3.6; this.turnT = 1 + Math.random() * 1.8; }
       const maxTurn = 3 * dt;
       this.heading = wrap(this.heading + Math.max(-maxTurn, Math.min(maxTurn, wrap(this.want - this.heading))));
-      const v = this.speed * (0.85 + 0.15 * Math.sin(this.phase * 0.7));
+      const v = this.speed * (0.85 + 0.15 * Math.sin(this.phase * 0.21));
+      this.v = v;
       this.pos.x += Math.cos(this.heading) * v * dt;
       this.pos.z -= Math.sin(this.heading) * v * dt;
     }
     const wantYaw = d && this.lie > 0.2 ? Math.atan2(-(d.z - this.pos.z), d.x - this.pos.x) : this.heading;
     this.yaw += wrap(wantYaw - this.yaw) * Math.min(1, dt * 8);
-    this.phase += dt * 2 * Math.PI * 2.4 * (1 - this.lie);
+    // stride of about 1.85 m per cycle (two steps): about 2.5 strides a second at 4.5 m/s
+    if (this.state !== 'run') this.v = 0;
+    this.phase += dt * 2 * Math.PI * Math.max(1.6, this.v / 1.85) * (1 - this.lie);
     this.r.group.position.set(this.pos.x, 0, this.pos.z);
     this.r.group.rotation.y = this.yaw;
     this.r.pose(this.phase, this.lie);
