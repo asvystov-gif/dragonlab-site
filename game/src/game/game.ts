@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Drone, CAMERA_TILT, DRONE_RADIUS, DRONE_REST_Y } from '../flight/drone';
 import { VideoLink } from '../osd/video';
+import { RoadNets } from '../world/nets';
 import { Input } from '../flight/input';
 import { World } from '../world/world';
 import { Target, MODELLED, type TargetDef } from '../targets/target';
@@ -44,10 +45,12 @@ export class Game {
   private targetTime = 0;       // starts when the drone leaves the ground
   private airborne = false;
   private video!: VideoLink;
+  private nets!: RoadNets;
+  /** Why the drone was lost, shown once it has fallen to the ground. */
+  private fallReason = '';
   /** Tumble rate while falling after a tree strike. */
   private spin = new THREE.Vector3();
   private fallT = 0;
-  private bush = false;
   private score = 0;
   private best = bestFor(ROUNDS[roundFromUrl() - 1]);
   private message = '';
@@ -73,6 +76,7 @@ export class Game {
     host.appendChild(this.renderer.domElement);
     this.video = new VideoLink(host);
     this.world = new World(this.scene);
+    this.nets = new RoadNets(this.scene);
     this.input = new Input(this.renderer.domElement);
     this.input.onKeyPress((c) => this.onKey(c));
     this.osd.panel.addEventListener('click', (e) => {
@@ -114,6 +118,9 @@ export class Game {
     ], this.def.bushes ?? 120,
     this.def.bushesNear ? { x: this.target.position.x, z: this.target.position.z, count: this.def.bushesNear } : undefined);
     this.world.trees.push(...this.target.obstacles);   // ambush bushes are obstacles too
+    // anti-drone net corridors over the road; the stretch where the truck starts stays open
+    const tz = this.target.position.z;
+    this.nets.build(this.def.roadNets ?? 0, [{ z0: tz - 30, z1: tz + 30 }, { z0: -40, z1: 40 }]);
     this.video?.reset();
     this.drone.reset(this.startPos, 0);
     this.input.roll = this.input.pitch = 0;
@@ -176,7 +183,7 @@ export class Game {
         if (this.drone.pos.y <= DRONE_REST_Y || this.fallT > 8) {
           this.drone.pos.y = Math.max(this.drone.pos.y, DRONE_REST_Y);
           this.drone.vel.set(0, 0, 0);
-          this.finishCrash(this.bush ? 'ЗАЧЕПИВ КУЩ — ДРОН УПАВ' : 'ЗІТКНЕННЯ З ДЕРЕВОМ — ДРОН УПАВ');
+          this.finishCrash(this.fallReason);
         }
         this.acc -= STEP;
       }
@@ -249,6 +256,10 @@ export class Game {
       else this.finishCrash('ПОВІЛЬНИЙ КОНТАКТ — ІНІЦІАЦІЯ НЕ СПРАЦЮВАЛА');
       return;
     }
+    if (this.nets.hit(d.pos, DRONE_RADIUS)) {
+      d.vel.set(0, 0, 0);
+      this.finishCrash('ДРОН ЗАПЛУТАВСЯ В АНТИДРОНОВІЙ СІТЦІ'); return;
+    }
     for (const t of this.world.trees) {
       if (Math.abs(t.x - d.pos.x) > 3 || Math.abs(t.z - d.pos.z) > 3) continue;
       if (d.pos.y < t.h && Math.hypot(t.x - d.pos.x, t.z - d.pos.z) < t.r + DRONE_RADIUS * 0.5) {
@@ -270,8 +281,9 @@ export class Game {
   private hitTree(t: { x: number; z: number; r: number; h: number }) {
     const d = this.drone;
     this.state = 'falling'; d.armed = false; this.fallT = 0; this.acc = 0;
-    this.bush = t.h < 2.5;
-    this.message = this.bush ? 'ЗАЧЕПИВ КУЩ' : 'ЗІТКНЕННЯ З ДЕРЕВОМ';
+    const bush = t.h < 2.5;
+    this.message = bush ? 'ЗАЧЕПИВ КУЩ' : 'ЗІТКНЕННЯ З ДЕРЕВОМ';
+    this.fallReason = bush ? 'ЗАЧЕПИВ КУЩ — ДРОН УПАВ' : 'ЗІТКНЕННЯ З ДЕРЕВОМ — ДРОН УПАВ';
     const n = new THREE.Vector3(d.pos.x - t.x, 0, d.pos.z - t.z);
     if (n.lengthSq() < 1e-6) n.set(1, 0, 0);
     n.normalize();

@@ -16,6 +16,8 @@ export interface TargetDef {
   bushesNear?: number;
   /** Analogue video breaking up with distance, 0 = clean link (default), 1 = normal. */
   videoNoise?: number;
+  /** Number of anti-drone net corridors over the road. */
+  roadNets?: number;
   turnEverySec?: number;  // wander: average time between heading changes
   turnRate?: number;      // wander: how fast the heading can change, rad/s (default 1.6)
   arena?: number;         // wander: radius of the area around the spawn point, m

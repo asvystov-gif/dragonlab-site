@@ -942,7 +942,7 @@ function buildIfv(b: Builder): Parts {
   b.sideMarks(0.5, 0.5, 2.27, 0.955);
 
   const gunner = makeGunner(b, [-0.45, 2.1, 0.85]);                      // pintle machine gun on the roof
-  const cover = makeCover(b, 3);                                          // dismounted riflemen around
+  const cover = makeCover(b, 5);                                          // dismounted riflemen around
   return {
     init: cover.init,
     update: (dt: number, ctx: UpdateCtx) => { gunner(dt, ctx); cover.update(dt, ctx); },
