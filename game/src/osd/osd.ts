@@ -77,7 +77,7 @@ export class Osd {
     this.el.ml.textContent = `${String(Math.round(d.speedKmh)).padStart(3)} КМ/Г`;
     this.el.mr.textContent = `${d.alt.toFixed(0).padStart(3)} М`;
     this.el.bl.textContent = `${d.voltage.toFixed(1)}V\n${Math.round(d.mah)}MAH`;
-    this.el.bc.textContent = `ГАЗ ${String(Math.round(d.throttle * 100)).padStart(3)}%\nЦІЛЬ ${Math.round(d.targetDist)} М  ⏱ ${fmt(d.targetTime)}`;
+    this.el.bc.textContent = `ГАЗ ${String(Math.round(d.throttle * 100)).padStart(3)}%\nЦІЛЬ ${Number.isFinite(d.targetDist) ? Math.round(d.targetDist) + ' М' : '---'}  ⏱ ${fmt(d.targetTime)}`;
     this.el.br.textContent = `РАУНД ${d.round} ${d.roundName}\nОЧКИ ${d.score}\nРЕКОРД ${d.best}`;
     this.el.warn.textContent = d.message || d.warnings.join('\n');
     this.el.warn.classList.toggle('big', !!d.message);

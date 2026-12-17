@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ROAD_HALF, ROAD_WIDTH, roadDistance, roadSlope, roadX } from './road';
 
 export interface Tree { x: number; z: number; r: number; h: number }
 
@@ -42,11 +43,10 @@ export class World {
     ground.rotation.x = -Math.PI / 2;
     scene.add(ground);
 
-    // A dirt road gives a strong motion cue and a sensible place for a vehicle.
-    const road = new THREE.Mesh(
-      new THREE.PlaneGeometry(6, 1200),
-      new THREE.MeshLambertMaterial({ map: noiseTexture([120, 104, 80], 30) }));
-    road.rotation.x = -Math.PI / 2;
+    // A winding dirt road (serpentine) gives a strong motion cue and a sensible place for a vehicle.
+    const roadTex = noiseTexture([120, 104, 80], 30);
+    roadTex.wrapS = roadTex.wrapT = THREE.RepeatWrapping;
+    const road = new THREE.Mesh(roadGeometry(), new THREE.MeshLambertMaterial({ map: roadTex }));
     road.position.y = 0.02;
     scene.add(road);
     this.road = road;
@@ -60,7 +60,7 @@ export class World {
     while (this.trees.length < count) {
       const x = (Math.random() - 0.5) * 900;
       const z = (Math.random() - 0.5) * 900;
-      if (Math.abs(x) < 5) continue; // keep the road free
+      if (roadDistance(x, z) < ROAD_WIDTH / 2 + 3) continue; // keep the road and its verges free
       if (clear.some((c) => Math.hypot(x - c.x, z - c.z) < c.r)) continue;
       this.trees.push({ x, z, r: 0.9, h: 6 + Math.random() * 6 });
     }
@@ -77,4 +77,25 @@ export class World {
     });
     this.scene.add(this.treeMesh, this.crownMesh);
   }
+}
+
+/** A ribbon along the road centre line, 2 m steps. */
+function roadGeometry() {
+  const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  const steps = Math.round(ROAD_HALF * 2 / 2);
+  for (let i = 0; i <= steps; i++) {
+    const z = -ROAD_HALF + i * 2;
+    const x = roadX(z), s = roadSlope(z), n = Math.sqrt(1 + s * s);
+    const nx = 1 / n, nz = -s / n;              // unit normal to the tangent (s, 1)
+    const h = ROAD_WIDTH / 2;
+    pos.push(x - nx * h, 0, z - nz * h, x + nx * h, 0, z + nz * h);
+    uv.push(0, z / 6, 1, z / 6);
+    if (i < steps) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
 }

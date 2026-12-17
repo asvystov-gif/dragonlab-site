@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { roadSlope, roadX } from '../world/road';
 import { buildModel, type HitBox, type WeakSpot, type UpdateCtx, type Model } from './models';
 
 export type { HitBox };
@@ -22,7 +23,7 @@ export interface TargetDef {
 /** Targets that already have their own model; the others fall back to a placeholder jeep. */
 export const MODELLED = new Set(['jeep', 'truck', 'motorbike', 'infantry', 'ifv', 'tank']);
 
-const ROAD_HALF_LENGTH = 520;   // the truck turns round before the end of the 1200 m road
+const ROAD_HALF_LENGTH = 540;   // the truck turns round before the end of the road
 const TURN_RATE = 1.6;          // rad/s, default turn rate of a wandering target
 
 const wrapPi = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -54,6 +55,7 @@ export class Target {
   private modelInit?: Model['init'];
   private modelUpdate?: Model['update'];
   private modelFxUpdate?: Model['fxUpdate'];
+  private modelConcealed?: Model['concealed'];
   private mats: THREE.MeshStandardMaterial[];
   /** Crew figures: they disappear when the target is destroyed (no bodies). */
   private crew: THREE.Object3D[];
@@ -62,6 +64,8 @@ export class Target {
   private heading = 0;
   private wantHeading = 0;
   private turnTimer = 1;
+  /** Along the road: +1 drives towards +Z, -1 towards -Z. */
+  private roadDir = 1;
 
   constructor(public def: TargetDef) {
     const model = buildModel(def.id, def.marking);
@@ -74,6 +78,7 @@ export class Target {
     this.modelInit = model.init;
     this.modelUpdate = model.update;
     this.modelFxUpdate = model.fxUpdate;
+    this.modelConcealed = model.concealed;
     this.crew = model.crew;
     this.mats = model.mats;
     this.ctx = {
@@ -96,12 +101,16 @@ export class Target {
 
   get position() { return this.group.position; }
 
+  /** Hidden in its own smoke: the OSD then cannot point at it. */
+  get concealed() { return !this.destroyed && !!this.modelConcealed?.(); }
+
   /** Put the target at (x, z) and pick a starting direction for its behaviour. */
   place(x: number, z: number) {
+    if (this.def.behaviour === 'road') { x = roadX(z); this.roadDir = Math.random() < 0.5 ? 1 : -1; }
     this.position.set(x, 0, z);
     this.home.set(x, 0, z);
     this.heading = this.def.behaviour === 'road'
-      ? (Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2)   // along -Z or +Z
+      ? Math.atan2(-this.roadDir, roadSlope(z) * this.roadDir)   // along the road
       : Math.random() * Math.PI * 2;
     this.wantHeading = this.heading;
     this.turnTimer = 1;
@@ -123,8 +132,18 @@ export class Target {
     if (this.destroyed || behaviour === 'static') return;
 
     if (behaviour === 'road') {
-      if (this.position.z < -ROAD_HALF_LENGTH) this.heading = -Math.PI / 2;      // turn round, drive towards +Z
-      else if (this.position.z > ROAD_HALF_LENGTH) this.heading = Math.PI / 2;  // drive towards -Z
+      // follow the winding centre line; turn round near the ends
+      if (this.position.z < -ROAD_HALF_LENGTH) this.roadDir = 1;
+      else if (this.position.z > ROAD_HALF_LENGTH) this.roadDir = -1;
+      const v = (this.def.speed ?? 0) * this.motion.factor;
+      const slope = roadSlope(this.position.z);
+      const z = this.position.z + this.roadDir * v * dt / Math.sqrt(1 + slope * slope);
+      const x = roadX(z);
+      this.heading = Math.atan2(-(z - this.position.z), x - this.position.x);
+      this.position.set(x, 0, z);
+      this.group.rotation.y = this.heading;
+      this.group.updateMatrixWorld();
+      return;
     } else {
       const dx = this.position.x - this.home.x, dz = this.position.z - this.home.z;
       this.turnTimer -= dt;

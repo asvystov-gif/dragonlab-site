@@ -6,7 +6,7 @@ import { Target, MODELLED, type TargetDef } from '../targets/target';
 import { Osd } from '../osd/osd';
 import targetsData from '../data/targets.json';
 
-type State = 'ready' | 'flying' | 'hit' | 'crashed';
+type State = 'ready' | 'flying' | 'falling' | 'hit' | 'crashed';
 
 const STEP = 1 / 240;
 const MIN_HIT_SPEED = 5;        // m/s: slower contact does not count as a strike
@@ -38,6 +38,9 @@ export class Game {
   private flightTime = 0;
   private targetTime = 0;       // starts when the drone leaves the ground
   private airborne = false;
+  /** Tumble rate while falling after a tree strike. */
+  private spin = new THREE.Vector3();
+  private fallT = 0;
   private score = 0;
   private best = bestFor(roundFromUrl());
   private message = '';
@@ -92,7 +95,7 @@ export class Game {
 
     this.target = new Target(this.def);
     const dist = 120 + Math.random() * 50;
-    const side = this.def.behaviour === 'road' ? (Math.random() - 0.5) * 2 : (Math.random() - 0.5) * 70;
+    const side = this.def.behaviour === 'road' ? 0 : (Math.random() - 0.5) * 70;   // a road target snaps to the road
     this.target.place(side, -dist);
     this.target.onBurst = (from) => this.fireBurst(from);
     this.scene.add(this.target.group, this.target.fx);
@@ -152,6 +155,19 @@ export class Game {
         this.collide();
         this.acc -= STEP;
         if (this.state !== 'flying') break;
+      }
+    } else if (this.state === 'falling') {
+      this.acc += dt;
+      while (this.acc >= STEP && this.state === 'falling') {
+        this.drone.tumble(STEP, this.spin);
+        this.target.update(STEP, null);
+        this.fallT += STEP;
+        if (this.drone.pos.y <= DRONE_REST_Y || this.fallT > 8) {
+          this.drone.pos.y = Math.max(this.drone.pos.y, DRONE_REST_Y);
+          this.drone.vel.set(0, 0, 0);
+          this.finishCrash('ЗІТКНЕННЯ З ДЕРЕВОМ — ДРОН УПАВ');
+        }
+        this.acc -= STEP;
       }
     } else this.acc = 0;
 
@@ -223,7 +239,7 @@ export class Game {
     for (const t of this.world.trees) {
       if (Math.abs(t.x - d.pos.x) > 3 || Math.abs(t.z - d.pos.z) > 3) continue;
       if (d.pos.y < t.h && Math.hypot(t.x - d.pos.x, t.z - d.pos.z) < t.r + DRONE_RADIUS * 0.5) {
-        this.finishCrash('ЗІТКНЕННЯ З ДЕРЕВОМ'); return;
+        this.hitTree(t); return;
       }
     }
     if (d.pos.y < DRONE_REST_Y) {
@@ -235,6 +251,23 @@ export class Game {
       d.onGround = true;
     } else d.onGround = d.pos.y < DRONE_REST_Y + 0.05;
     if (this.airborne && d.battery.empty && d.onGround) this.finishCrash('БАТАРЕЯ РОЗРЯДЖЕНА');
+  }
+
+  /** The drone clips a tree: motors stop, it bounces off the tree and falls tumbling to the ground. */
+  private hitTree(t: { x: number; z: number; r: number }) {
+    const d = this.drone;
+    this.state = 'falling'; d.armed = false; this.fallT = 0; this.acc = 0;
+    this.message = 'ЗІТКНЕННЯ З ДЕРЕВОМ';
+    const n = new THREE.Vector3(d.pos.x - t.x, 0, d.pos.z - t.z);
+    if (n.lengthSq() < 1e-6) n.set(1, 0, 0);
+    n.normalize();
+    const vn = d.vel.dot(n);
+    if (vn < 0) d.vel.addScaledVector(n, -1.4 * vn);                 // bounce off the trunk
+    d.vel.multiplyScalar(0.3);
+    d.pos.x = t.x + n.x * (t.r + DRONE_RADIUS * 0.6);                // out of the trunk
+    d.pos.z = t.z + n.z * (t.r + DRONE_RADIUS * 0.6);
+    const r = () => (Math.random() - 0.5) * 2;
+    this.spin.set(r() * 9, r() * 5, r() * 9);
   }
 
   private finishCrash(reason: string) {
@@ -310,6 +343,7 @@ export class Game {
     if (d.armed && d.battery.low) warnings.push('НИЗЬКА НАПРУГА');
     if (d.armed && d.battery.fraction < 0.1) warnings.push('БАТАРЕЯ');
     if (this.state === 'flying' && this.underFire > 0) warnings.push('ПІД ВОГНЕМ');
+    if (this.state === 'flying' && this.target.concealed) warnings.push('ЦІЛЬ У ДИМУ');
     if (this.state === 'flying' && this.hits > 0) warnings.push(`ПОШКОДЖЕНО ${this.hits}/${this.def.fire?.hitsToLose ?? 3}`);
     let message = this.message || (this.hitMsg > 0 ? 'ВЛУЧАННЯ В ДРОН' : '');
     if (!message && this.state === 'ready' && this.input.locked) message = 'ПРОБІЛ — АРМ';
@@ -327,7 +361,8 @@ export class Game {
       voltage: d.battery.voltage, mah: d.battery.usedMah, throttle: d.throttle, speedKmh: d.speed * 3.6,
       alt: Math.max(0, d.pos.y - DRONE_REST_Y), lq: Math.max(25, 100 - fromStart / 12),
       roll: att.roll, pitch: att.pitch, score: this.score, round: this.def.round, roundName: this.def.name.toUpperCase() + (MODELLED.has(this.def.id) ? '' : ' [МАКЕТ]'), best: this.best,
-      targetDist: dist, targetBearing: { x: bx, y: by, onScreen }, warnings, message,
+      targetDist: this.target.concealed ? NaN : dist,
+      targetBearing: this.target.concealed ? null : { x: bx, y: by, onScreen }, warnings, message,
     });
   }
 

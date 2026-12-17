@@ -57,6 +57,16 @@ export class Drone {
     return { roll: -e.z, pitch: e.x, heading: -e.y };
   }
 
+  /** Unpowered fall after a crash: gravity, drag and a tumble at `spin` rad/s (body axes). */
+  tumble(dt: number, spin: THREE.Vector3) {
+    this.throttle = 0;
+    const sp = this.vel.length();
+    this.vel.addScaledVector(this.vel, -(LIN_DRAG + QUAD_DRAG * sp) * dt);
+    this.vel.y -= G * dt;
+    this.pos.addScaledVector(this.vel, dt);
+    this.quat.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(spin.x * dt, spin.y * dt, spin.z * dt))).normalize();
+  }
+
   step(dt: number, input: Input) {
     if (!this.armed) { this.throttle = 0; return; }
 

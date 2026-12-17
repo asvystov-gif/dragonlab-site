@@ -51,11 +51,13 @@ export interface Model {
   update?: (dt: number, ctx: UpdateCtx) => void;
   /** Per rendered frame: animation of the world-space effects. */
   fxUpdate?: (dt: number) => void;
+  /** True while the target is hidden in its smoke. */
+  concealed?: () => boolean;
 }
 
 interface Parts {
   boxes: HitBox[]; cages?: HitBox[]; weak?: WeakSpot[]; motion?: { factor: number };
-  init?: Model['init']; update?: Model['update']; fxUpdate?: Model['fxUpdate'];
+  init?: Model['init']; update?: Model['update']; fxUpdate?: Model['fxUpdate']; concealed?: Model['concealed'];
 }
 const hb = (half: V3, centre: V3): HitBox => ({ half: vec(half), centre: vec(centre) });
 
@@ -437,7 +439,7 @@ class Builder {
     return {
       group: this.group, fx: this.fx, crew: this.crew, mats: this.mats,
       boxes: p.boxes, cages: p.cages ?? [], weak: p.weak ?? [], motion: p.motion ?? { factor: 1 },
-      init: p.init, update: p.update, fxUpdate: p.fxUpdate,
+      init: p.init, update: p.update, fxUpdate: p.fxUpdate, concealed: p.concealed,
     };
   }
 
@@ -955,13 +957,14 @@ function buildTank(b: Builder): Parts {
   const launch = (ctx: UpdateCtx) => {
     slowT = 6;
     const origin = ctx.toWorld(new THREE.Vector3(0, 0, 0));
-    for (let i = 0; i < 60; i++) {
-      const local = new THREE.Vector3(dischargers[i % 2][0] + (Math.random() - 0.5) * 9, 1.0 + Math.random() * 3.2, (Math.random() - 0.5) * 12);
+    for (let i = 0; i < 150; i++) {
+      const spread = i % 5 < 2 ? 0.3 : 1;              // two in five stay close and wrap the tank itself
+      const local = new THREE.Vector3(dischargers[i % 2][0] + (Math.random() - 0.5) * 30 * spread, 1.0 + Math.random() * 8, (Math.random() - 0.5) * 36 * spread);
       const pos = ctx.toWorld(local);
       const vel = pos.clone().sub(origin).setY(0);
       if (vel.lengthSq() < 1e-4) vel.set(1, 0, 0);
-      vel.normalize().multiplyScalar(2 + Math.random() * 6).setY(0.5);
-      pending.push({ delay: i * 0.04, pos, vel });
+      vel.normalize().multiplyScalar((3 + Math.random() * 9) * (i % 5 < 2 ? 0.25 : 1)).setY(0.6);
+      pending.push({ delay: i * 0.018, pos, vel });
     }
   };
   const update = (dt: number, ctx: UpdateCtx) => {
@@ -984,7 +987,7 @@ function buildTank(b: Builder): Parts {
       mesh.position.copy(q.pos);
       mesh.scale.setScalar(2.5);
       b.fx.add(mesh);
-      puffs.push({ mesh, vel: q.vel, age: 0, life: 12 + Math.random() * 4 });
+      puffs.push({ mesh, vel: q.vel, age: 0, life: 20 + Math.random() * 6 });
     }
   };
   const fxUpdate = (dt: number) => {
@@ -1000,8 +1003,8 @@ function buildTank(b: Builder): Parts {
       p.vel.multiplyScalar(Math.exp(-1.3 * dt));
       p.mesh.position.addScaledVector(p.vel, dt);
       p.mesh.position.y += 0.25 * dt;
-      p.mesh.scale.setScalar(2.5 + 11 * (1 - Math.exp(-p.age * 0.45)));
-      (p.mesh.material as THREE.SpriteMaterial).opacity = 0.8 * Math.min(1, p.age / 0.5) * (1 - (p.age / p.life) ** 2);
+      p.mesh.scale.setScalar(3 + 17 * (1 - Math.exp(-p.age * 0.35)));
+      (p.mesh.material as THREE.SpriteMaterial).opacity = 0.95 * Math.min(1, p.age / 0.5) * (1 - (p.age / p.life) ** 2);
     }
   };
 
@@ -1023,6 +1026,7 @@ function buildTank(b: Builder): Parts {
       { name: 'стик башти', box: hb([1.9, 0.2, 1.65], [-0.2, 1.92, 0]) },
     ],
     motion, init: cover.init, update, fxUpdate,
+    concealed: () => puffs.filter((p) => p.age > 1 && p.age < p.life * 0.75).length > 40,
   };
 }
 
