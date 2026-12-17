@@ -7,7 +7,7 @@ import { Sound } from '../audio/sound';
 import { roadDistance } from '../world/road';
 import { groundY, setupTerrain } from '../world/terrain';
 import { Input } from '../flight/input';
-import { World } from '../world/world';
+import { World, treeRadius } from '../world/world';
 import { Target, MODELLED, type TargetDef } from '../targets/target';
 import { buildAmbushLine } from '../targets/models';
 import { Osd } from '../osd/osd';
@@ -20,15 +20,6 @@ const MIN_HIT_SPEED = 5;        // m/s: slower contact does not count as a strik
 // v2: records from the placeholder-model builds are ignored.
 const BEST_KEY = 'dragonlab-fpv-best-v2';
 
-/**
- * Radius of an obstacle at height y, matching what is drawn: a bush is a round clump; a tree has a thin trunk up to
- * a fifth of its height and then a cone of needles, 2 m across the base, narrowing to the top.
- */
-function obstacleRadius(t: { r: number; h: number }, y: number) {   // y: height over the obstacle's foot
-  if (t.h < 2.5) return t.r;
-  const base = t.h * 0.2;
-  return y < base ? 0.35 : Math.max(0.35, 2 * (t.h - y) / (t.h - base));
-}
 const ROUNDS = targetsData.rounds as TargetDef[];
 
 /** Best score is kept per round. */
@@ -360,9 +351,9 @@ export class Game {
       this.finishCrash('ДРОН ЗАПЛУТАВСЯ В АНТИДРОНОВІЙ СІТЦІ'); return;
     }
     for (const t of this.world.trees) {
-      if (Math.abs(t.x - d.pos.x) > 3 || Math.abs(t.z - d.pos.z) > 3) continue;
+      if (Math.abs(t.x - d.pos.x) > 4 || Math.abs(t.z - d.pos.z) > 4) continue;
       const y = d.pos.y - (t.y ?? 0);
-      if (y < t.h && Math.hypot(t.x - d.pos.x, t.z - d.pos.z) < obstacleRadius(t, y) + DRONE_RADIUS * 0.5) {
+      if (y < t.h && Math.hypot(t.x - d.pos.x, t.z - d.pos.z) < treeRadius(t, y) + DRONE_RADIUS * 0.5) {
         this.hitTree(t); return;
       }
     }
