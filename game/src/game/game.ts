@@ -107,7 +107,8 @@ export class Game {
     this.world.scatterTrees(this.def.trees ?? 350, [
       { x: 0, z: 0, r: 20 },
       { x: this.target.position.x, z: this.target.position.z, r: this.target.clearRadius },
-    ], this.def.bushes ?? 120);
+    ], this.def.bushes ?? 120,
+    this.def.bushesNear ? { x: this.target.position.x, z: this.target.position.z, count: this.def.bushesNear } : undefined);
     this.video?.reset();
     this.drone.reset(this.startPos, 0);
     this.input.roll = this.input.pitch = 0;

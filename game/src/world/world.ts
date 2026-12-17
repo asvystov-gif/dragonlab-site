@@ -56,7 +56,8 @@ export class World {
   road: THREE.Mesh;
 
   /** Scatter trees and bushes, keeping clear zones around given points (start, target). */
-  scatterTrees(count: number, clear: { x: number; z: number; r: number }[], bushes = 0) {
+  scatterTrees(count: number, clear: { x: number; z: number; r: number }[], bushes = 0,
+    near?: { x: number; z: number; count: number }) {
     if (this.treeMesh) { this.scene.remove(this.treeMesh, this.crownMesh!); }
     if (this.bushMesh) { this.scene.remove(this.bushMesh); this.bushMesh = undefined; }
     this.trees = [];
@@ -79,19 +80,28 @@ export class World {
       this.crownMesh!.setMatrixAt(i, m);
     });
     this.scene.add(this.treeMesh, this.crownMesh);
-    if (bushes > 0) this.scatterBushes(bushes, clear);
+    if (bushes > 0 || near) this.scatterBushes(bushes, clear, near);
   }
 
   /** Low round bushes: also obstacles (they bring down a drone flying low). */
-  private scatterBushes(count: number, clear: { x: number; z: number; r: number }[]) {
+  private scatterBushes(spread: number, clear: { x: number; z: number; r: number }[], near?: { x: number; z: number; count: number }) {
+    const nearCount = near?.count ?? 0, count = spread + nearCount;
     const geo = new THREE.IcosahedronGeometry(1, 1);
     this.bushMesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: 0x3d6332, flatShading: true }), count);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion();
     let n = 0;
     while (n < count) {
-      const x = (Math.random() - 0.5) * 900, z = (Math.random() - 0.5) * 900;
+      let x: number, z: number;
+      if (n < nearCount && near) {
+        // a thicket round the target: 5-20 m away, never on top of it, not on the drone's start
+        const a = Math.random() * Math.PI * 2, d = 5 + Math.random() * 15;
+        x = near.x + Math.cos(a) * d; z = near.z + Math.sin(a) * d;
+        if (Math.hypot(x, z) < 20) continue;
+      } else {
+        x = (Math.random() - 0.5) * 900; z = (Math.random() - 0.5) * 900;
+        if (clear.some((c) => Math.hypot(x - c.x, z - c.z) < c.r * 0.8)) continue;
+      }
       if (roadDistance(x, z) < ROAD_WIDTH / 2 + 1.5) continue;
-      if (clear.some((c) => Math.hypot(x - c.x, z - c.z) < c.r * 0.8)) continue;
       const r = 0.7 + Math.random() * 0.6, h = 1.0 + Math.random() * 0.9;
       q.setFromEuler(new THREE.Euler(0, Math.random() * 6.3, 0));
       m.compose(new THREE.Vector3(x, h * 0.45, z), q, new THREE.Vector3(r, h * 0.6, r * (0.8 + Math.random() * 0.4)));

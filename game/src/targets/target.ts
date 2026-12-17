@@ -12,6 +12,8 @@ export interface TargetDef {
   speed?: number;         // m/s
   /** Obstacles: number of trees (default 350) and bushes (default 120). */
   trees?: number; bushes?: number;
+  /** Extra bushes in a ring 5-20 m round the target's start point. */
+  bushesNear?: number;
   /** Analogue video breaking up with distance, 0 = clean link (default), 1 = normal. */
   videoNoise?: number;
   turnEverySec?: number;  // wander: average time between heading changes
@@ -110,7 +112,8 @@ export class Target {
 
   /** Put the target at (x, z) and pick a starting direction for its behaviour. */
   place(x: number, z: number) {
-    if (this.def.behaviour === 'road') { x = roadX(z); this.roadDir = Math.random() < 0.5 ? 1 : -1; }
+    // the pilot starts at the origin: the truck drives away from him, so the drone has to catch it up
+    if (this.def.behaviour === 'road') { x = roadX(z); this.roadDir = z < 0 ? -1 : 1; }
     this.position.set(x, 0, z);
     this.home.set(x, 0, z);
     this.heading = this.def.behaviour === 'road'
