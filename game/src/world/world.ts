@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ROAD_HALF, ROAD_WIDTH, roadDistance, roadSlope, roadX } from './road';
-import { TERRAIN_HALF, craterAt, groundY } from './terrain';
+import { TERRAIN_HALF, TERRAIN_SEGMENTS, craterAt, groundY, meshY } from './terrain';
 
 /** An obstacle the drone can strike: a tree or a bush (y = ground under it, r = collision radius, h = height). */
 export interface Tree { x: number; y?: number; z: number; r: number; h: number }
@@ -49,7 +49,7 @@ export class World {
     scene.add(ground);
     const reliefTex = noiseTexture([92, 118, 62], 46);
     reliefTex.repeat.set(200, 200);
-    const reliefGeo = new THREE.PlaneGeometry(TERRAIN_HALF * 2, TERRAIN_HALF * 2, 400, 400);
+    const reliefGeo = new THREE.PlaneGeometry(TERRAIN_HALF * 2, TERRAIN_HALF * 2, TERRAIN_SEGMENTS, TERRAIN_SEGMENTS);
     reliefGeo.rotateX(-Math.PI / 2);
     this.relief = new THREE.Mesh(reliefGeo, new THREE.MeshLambertMaterial({ map: reliefTex, vertexColors: true }));
     scene.add(this.relief);
@@ -162,17 +162,27 @@ export class World {
   }
 }
 
+/**
+ * Height for a road vertex: just over the drawn ground here and half a step either way along the road (the ribbon is
+ * straight between its vertices while the ground mesh bends), so that the road never dips under the grass.
+ */
+function roadY(x: number, z: number) {
+  let y = meshY(x, z);
+  for (const [dx, dz] of [[1.25, 0], [-1.25, 0], [0, 1.25], [0, -1.25]]) y = Math.max(y, meshY(x + dx, z + dz));
+  return y + 0.12;
+}
+
 /** A ribbon along the road centre line, 2 m steps. */
 function roadGeometry() {
   const pos: number[] = [], uv: number[] = [], idx: number[] = [];
-  const steps = Math.round(ROAD_HALF * 2 / 2);
+  const steps = Math.round(ROAD_HALF * 2 / 1.25);
   for (let i = 0; i <= steps; i++) {
-    const z = -ROAD_HALF + i * 2;
+    const z = -ROAD_HALF + i * 1.25;
     const x = roadX(z), s = roadSlope(z), n = Math.sqrt(1 + s * s);
     const nx = 1 / n, nz = -s / n;              // unit normal to the tangent (s, 1)
     const h = ROAD_WIDTH / 2;
     const ax = x - nx * h, az = z - nz * h, bx = x + nx * h, bz = z + nz * h;
-    pos.push(ax, groundY(ax, az) + 0.08, az, bx, groundY(bx, bz) + 0.08, bz);
+    pos.push(ax, roadY(ax, az), az, bx, roadY(bx, bz), bz);
     uv.push(0, z / 6, 1, z / 6);
     if (i < steps) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
   }

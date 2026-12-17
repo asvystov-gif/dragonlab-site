@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { groundY } from './terrain';
+import { meshY } from './terrain';
 import { ROAD_HALF, ROAD_WIDTH, roadDistance, roadSlope, roadX } from './road';
 
 /** Anti-drone net corridors over parts of the road: poles on both verges, net over the top and down the sides. */
@@ -65,7 +65,7 @@ export class RoadNets {
 
   private frame(z: number) {
     const x = roadX(z), sl = roadSlope(z), n = Math.sqrt(1 + sl * sl);
-    return { x, nx: 1 / n, nz: -sl / n, y: groundY(x, z) };   // y: the road surface at the centre line
+    return { x, nx: 1 / n, nz: -sl / n, y: meshY(x, z) + 0.12 };   // y: the road surface at the centre line
   }
 
   /** The canopy or one side wall of a corridor as a strip along the road, 2 m steps. */

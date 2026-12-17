@@ -4,9 +4,15 @@
  * target moves in keep vehicles and soldiers on level ground there.
  */
 
+import { ROAD_WIDTH, roadDistance, roadX } from './road';
+
 export const TERRAIN_HALF = 500;          // m: relief inside this square, flat ground beyond
 const EDGE_FADE = 80;                     // m over which the relief fades out towards the edge
 const PAD_BLEND = 45;                     // m over which a flat pad blends into the hills
+export const TERRAIN_SEGMENTS = 400;      // the ground mesh: 2.5 m squares
+const SEG = (TERRAIN_HALF * 2) / TERRAIN_SEGMENTS;
+const BED = ROAD_WIDTH / 2 + 1.5;         // m from the road centre: the road bed is level across
+const BED_BLEND = 7;                      // m over which the bed blends into the slope beside it
 
 interface Crater { x: number; z: number; r: number; d: number }
 interface Pad { x: number; z: number; r: number }
@@ -36,6 +42,7 @@ export function setupTerrain(seed: number, flat: Pad[], scale = 1.5, craterCount
   craters = [];
   for (let i = 0; craters.length < craterCount && i < craterCount * 20; i++) {
     const c = { x: (r() - 0.5) * 2 * (TERRAIN_HALF - EDGE_FADE), z: (r() - 0.5) * 2 * (TERRAIN_HALF - EDGE_FADE), r: 5 + r() * 8, d: 1 + r() * 2 };
+    if (roadDistance(c.x, c.z) < c.r * 1.6 + BED + BED_BLEND) continue;   // no craters in the road
     craters.push(c);
   }
 }
@@ -72,10 +79,35 @@ function mask(x: number, z: number) {
   return m;
 }
 
-/** Height of the ground at (x, z), m. */
-export function groundY(x: number, z: number) {
+function natural(x: number, z: number) {
   const m = mask(x, z);
   return m <= 0 ? 0 : m * (hills(x, z) + crater(x, z));
+}
+
+/** Height of the ground at (x, z), m: the relief, with the road bed level across the road. */
+export function groundY(x: number, z: number) {
+  const h = natural(x, z);
+  const d = roadDistance(x, z);
+  if (d >= BED + BED_BLEND) return h;
+  const bed = natural(roadX(z), z);
+  return bed + (h - bed) * smooth((d - BED) / BED_BLEND);
+}
+
+/**
+ * Height of the drawn ground at (x, z): the ground mesh is flat triangles between its 2.5 m grid points, which lie a
+ * little above or below groundY in between. Things laid on the ground (road, nets) use this so that they never
+ * sink into the mesh.
+ */
+export function meshY(x: number, z: number) {
+  if (Math.abs(x) >= TERRAIN_HALF || Math.abs(z) >= TERRAIN_HALF) return groundY(x, z);
+  const gx = (x + TERRAIN_HALF) / SEG, gz = (z + TERRAIN_HALF) / SEG;
+  const ix = Math.floor(gx), iz = Math.floor(gz), fx = gx - ix, fz = gz - iz;
+  const x0 = ix * SEG - TERRAIN_HALF, z0 = iz * SEG - TERRAIN_HALF, x1 = x0 + SEG, z1 = z0 + SEG;
+  // PlaneGeometry splits each square into (x0z0, x0z1, x1z0) and (x0z1, x1z1, x1z0)
+  const a = groundY(x0, z0), b = groundY(x0, z1), d = groundY(x1, z0);
+  if (fx + fz <= 1) return a + fx * (d - a) + fz * (b - a);
+  const c = groundY(x1, z1);
+  return c + (1 - fx) * (b - c) + (1 - fz) * (d - c);
 }
 
 /** Slope along a direction: rise over `span` m centred on (x, z) heading (dx, dz) (unit vector). */

@@ -3,6 +3,7 @@ import { Drone, CAMERA_TILT, DRONE_RADIUS, DRONE_REST_Y } from '../flight/drone'
 import { VideoLink } from '../osd/video';
 import { RoadNets } from '../world/nets';
 import { TouchControls, isTouchDevice } from '../flight/touch';
+import { Sound } from '../audio/sound';
 import { roadDistance } from '../world/road';
 import { groundY, setupTerrain } from '../world/terrain';
 import { Input } from '../flight/input';
@@ -62,6 +63,7 @@ export class Game {
   private nets!: RoadNets;
   /** Phone or tablet: touch sticks instead of keyboard and mouse. */
   private touch: TouchControls | null = null;
+  private sound = new Sound();
   /** Ambushes on the approach to the target (round 5). */
   private ambushes: ReturnType<typeof buildAmbushLine>[] = [];
   /** Why the drone was lost, shown once it has fallen to the ground. */
@@ -75,6 +77,9 @@ export class Game {
   private score = 0;
   private best = bestFor(ROUNDS[roundFromUrl() - 1]);
   private message = '';
+  /** A short notice (sound on/off) shown for messageT seconds. */
+  private note = '';
+  private messageT = 0;
   private resultHtml = '';
   private resultAt = 0;
   private tracers: { mesh: THREE.Mesh; from: THREE.Vector3; dir: THREE.Vector3; dist: number; s: number; wait: number; hit: boolean }[] = [];
@@ -99,9 +104,12 @@ export class Game {
     this.world = new World(this.scene);
     this.nets = new RoadNets(this.scene);
     this.input = new Input(this.renderer.domElement);
+    // browsers start sound only after a click, a tap or a key
+    for (const ev of ['pointerdown', 'keydown', 'touchend'] as const) document.addEventListener(ev, () => this.sound.unlock(), { capture: true });
     this.input.onKeyPress((c) => this.onKey(c));
     if (isTouchDevice()) {
       this.touch = new TouchControls((code) => this.onTouchButton(code));
+      this.touch.setMuted(this.sound.muted);
       document.body.classList.add('touch-on');
     }
     this.osd.panel.addEventListener('click', (e) => {
@@ -214,6 +222,7 @@ export class Game {
   }
 
   private onKey(code: string) {
+    if (code === 'KeyN') { this.touch?.setMuted(this.sound.toggleMute()); this.note = this.sound.muted ? 'ЗВУК ВИМКНЕНО' : 'ЗВУК УВІМКНЕНО'; this.messageT = 1.5; return; }
     const digit = /^Digit([1-8])$/.exec(code);
     if (digit) { this.setRound(Number(digit[1])); return; }
     if (code === 'BracketLeft') { this.setRound(this.def.round - 1); return; }
@@ -282,6 +291,9 @@ export class Game {
     this.jam = flying ? this.target.jamming(this.drone.pos) : 0;
     this.video.update(dt, flying ? this.def.videoNoise ?? 0 : 0, this.drone.pos.distanceTo(this.startPos), this.drone.pos.y - groundY(this.drone.pos.x, this.drone.pos.z), this.jam);
     if (!this.video.frozen) this.renderer.render(this.scene, this.camera);
+    const live = this.input.locked;   // silent in the menu and on pause
+    this.sound.update(live && this.drone.armed && this.state === 'flying', this.drone.throttle, !live ? 0 : this.state === 'flying' || this.state === 'falling' ? this.drone.speed : 0);
+    this.messageT = Math.max(0, this.messageT - dt);
     this.updateOsd();
     this.updatePanel();
   }
@@ -293,6 +305,7 @@ export class Game {
     const dist = from.distanceTo(this.drone.pos);
     const hit = Math.random() < Math.max(0.03, f.baseHit - dist / 500 - this.drone.speed / 80);
     this.underFire = 1.5;
+    if (dist < 120) this.sound.shots();
     for (let i = 0; i < 3; i++) {
       const end = this.drone.pos.clone();
       const lastAndHit = hit && i === 2;
@@ -400,6 +413,7 @@ export class Game {
 
   private finishCrash(reason: string) {
     this.state = 'crashed'; this.drone.armed = false;
+    this.sound.crash();
     this.message = reason; this.resultAt = performance.now() + 900;
     this.resultHtml = `<h1>ДРОН ВТРАЧЕНО</h1><p>${reason}</p>
       ${this.againHint()}`;
@@ -408,6 +422,7 @@ export class Game {
   private finishHit() {
     const d = this.drone, def = this.def;
     this.state = 'hit'; d.armed = false;
+    this.sound.explosion();
     const timeBonus = Math.round(Math.max(0, (def.normTimeSec - this.targetTime) * 10));
     const batBonus = Math.round(d.battery.fraction * 100 * 2);
     const strike = this.target.strike(d.pos);
@@ -474,7 +489,7 @@ export class Game {
     if (this.state === 'flying' && this.target.concealed) warnings.push('ЦІЛЬ У ДИМУ');
     if (this.jam > 0.15) warnings.push(this.jam >= 1 ? 'РЕБ!' : 'РЕБ');
     if (this.state === 'flying' && this.hits > 0) warnings.push(`ПОШКОДЖЕНО ${this.hits}/${this.def.fire?.hitsToLose ?? 3}`);
-    let message = this.message || (this.hitMsg > 0 ? 'ВЛУЧАННЯ В ДРОН' : '');
+    let message = this.message || (this.hitMsg > 0 ? 'ВЛУЧАННЯ В ДРОН' : '') || (this.messageT > 0 ? this.note : '');
     if (!message && this.state === 'ready' && this.input.locked) message = this.touch ? 'ARM — СТАРТ' : 'ПРОБІЛ — АРМ';
 
     const v = this.target.position.clone().setY(this.target.position.y + 1).project(this.camera);
@@ -513,6 +528,7 @@ export class Game {
           <tr><td>Лівий палець</td><td>вгору / вниз — висота, вліво / вправо — поворот</td></tr>
           <tr><td>Правий палець</td><td>нахил дрона (крен і тангаж); відпустіть — дрон вирівняється</td></tr>
           <tr><td>ARM</td><td>старт; повторно — дизарм</td></tr>
+          <tr><td>🔊</td><td>звук увімкнути / вимкнути</td></tr>
           <tr><td>РЕЖИМ</td><td>стабілізація / акро</td></tr>
           <tr><td>⟲ · ◀ ▶ · ❚❚</td><td>заново · інший раунд · пауза</td></tr>
         </table>
@@ -530,6 +546,7 @@ export class Game {
           <tr><td><kbd>Пробіл</kbd></td><td>арм (старт); повторно — дизарм</td></tr>
           <tr><td><kbd>M</kbd></td><td>режим: стабілізація / акро</td></tr>
           <tr><td><kbd>R</kbd></td><td>почати раунд заново</td></tr>
+          <tr><td><kbd>N</kbd></td><td>звук увімкнути / вимкнути</td></tr>
           <tr><td><kbd>1</kbd>–<kbd>8</kbd>, <kbd>[</kbd> <kbd>]</kbd></td><td>перейти до іншого раунду</td></tr>
           <tr><td><kbd>Esc</kbd></td><td>пауза</td></tr>
         </table>
