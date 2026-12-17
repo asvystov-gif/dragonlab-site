@@ -25,7 +25,10 @@ const css = `
 #panel{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);color:#fff;
   font:500 clamp(14px,2.2vmin,20px)/1.5 system-ui,sans-serif;text-align:center;z-index:10;cursor:pointer}
 #panel .card{background:rgba(12,14,12,.92);border:1px solid #ffffff44;border-radius:10px;padding:28px 40px;max-width:min(560px,92vw)}
-#panel .cards{display:flex;flex-direction:column;gap:12px;align-items:center;max-width:96vw;max-height:96vh;overflow:auto;padding:4px;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#panel .cards{display:flex;flex-direction:column;gap:12px;align-items:center;max-width:96vw;max-height:96vh;overflow-x:hidden;overflow-y:auto;padding:4px;touch-action:pan-y;-webkit-overflow-scrolling:touch;
+  scrollbar-width:none}
+#panel .cards::-webkit-scrollbar,#panel .bookcard::-webkit-scrollbar{display:none}
+#panel .bookcard{scrollbar-width:none}
 #panel .cards .card{width:min(620px,92vw);box-sizing:border-box}
 #panel .mission{border:2px solid #ffd400;box-shadow:0 0 24px #ffd40044;padding:20px 30px}
 #panel .mission h1{font-size:1.6em}
@@ -54,6 +57,9 @@ const css = `
 #panel kbd{background:#333;border:1px solid #666;border-radius:4px;padding:1px 6px;font:inherit;font-size:.9em}
 #panel table{margin:10px auto;text-align:left;border-collapse:collapse}#panel td{padding:2px 10px}
 #panel a{color:#ffd400;pointer-events:auto}
+@media (max-height:820px){#panel .mission{padding:12px 26px}#panel .mission h1{font-size:1.4em;margin:0}#panel .mission p{margin:7px 0}
+  #panel .levels{margin:6px 0 4px}#panel .levels span{width:1.8em;height:1.8em;line-height:1.8em}#panel .go{margin-top:6px}
+  #panel .ctrl{padding:6px 18px;line-height:1.25}#panel .ctrl td{padding:1px 8px}#panel .ctrl kbd{padding:0 5px;font-size:.85em}#panel .cards{gap:8px}}
 `;
 
 export interface OsdData {
