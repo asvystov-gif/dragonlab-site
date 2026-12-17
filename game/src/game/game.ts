@@ -445,7 +445,7 @@ export class Game {
     this.resultAt = performance.now() + 1100;
     const t = this.targetTime;
     this.resultHtml = `<h1>ЦІЛЬ УРАЖЕНО</h1>
-      <p>Рівень ${def.round}: ${def.name} <b>Z</b></p>
+      <p>Рівень ${def.round}: ${def.name}</p>
       <table>
         <tr><td>Час ураження</td><td><b>${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}</b></td></tr>
         <tr><td>Базові очки</td><td>${def.base}</td></tr>
@@ -555,7 +555,7 @@ export class Game {
     return `<h1>DragonLab FPV simulator</h1>
       <div class="levels">${levels}</div>
       <h2>ЗАВДАННЯ МІСІЇ · РІВЕНЬ ${this.def.round}/${ROUNDS.length}</h2>
-      <p class="target">Ціль: <b>${this.def.name}</b>, позначена літерою <b>Z</b></p>
+      <p class="target">Ціль: <b>${this.def.name}</b></p>
       ${this.def.hint ? `<p>${this.def.hint[0].toUpperCase() + this.def.hint.slice(1)}.</p>` : ''}
       <p>Чим швидше й точніше — тим більше очок. Рекорд рівня: <b>${this.best}</b></p>
       <p class="go">${this.touch ? 'Торкніться, щоб почати' : 'Клацніть, щоб почати'}</p>`;
