@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ROAD_HALF, ROAD_WIDTH, roadDistance, roadSlope, roadX } from './road';
 
+/** An obstacle the drone can strike: a tree or a bush (r = collision radius, h = height). */
 export interface Tree { x: number; z: number; r: number; h: number }
 
 function noiseTexture(base: [number, number, number], spread: number, size = 256) {
@@ -26,6 +27,7 @@ export class World {
   trees: Tree[] = [];
   private treeMesh?: THREE.InstancedMesh;
   private crownMesh?: THREE.InstancedMesh;
+  private bushMesh?: THREE.InstancedMesh;
 
   constructor(private scene: THREE.Scene) {
     scene.background = new THREE.Color(0x9db9d0);
@@ -53,9 +55,10 @@ export class World {
   }
   road: THREE.Mesh;
 
-  /** Scatter trees, keeping clear zones around given points (start, target). */
-  scatterTrees(count: number, clear: { x: number; z: number; r: number }[]) {
+  /** Scatter trees and bushes, keeping clear zones around given points (start, target). */
+  scatterTrees(count: number, clear: { x: number; z: number; r: number }[], bushes = 0) {
     if (this.treeMesh) { this.scene.remove(this.treeMesh, this.crownMesh!); }
+    if (this.bushMesh) { this.scene.remove(this.bushMesh); this.bushMesh = undefined; }
     this.trees = [];
     while (this.trees.length < count) {
       const x = (Math.random() - 0.5) * 900;
@@ -76,6 +79,28 @@ export class World {
       this.crownMesh!.setMatrixAt(i, m);
     });
     this.scene.add(this.treeMesh, this.crownMesh);
+    if (bushes > 0) this.scatterBushes(bushes, clear);
+  }
+
+  /** Low round bushes: also obstacles (they bring down a drone flying low). */
+  private scatterBushes(count: number, clear: { x: number; z: number; r: number }[]) {
+    const geo = new THREE.IcosahedronGeometry(1, 1);
+    this.bushMesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: 0x3d6332, flatShading: true }), count);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion();
+    let n = 0;
+    while (n < count) {
+      const x = (Math.random() - 0.5) * 900, z = (Math.random() - 0.5) * 900;
+      if (roadDistance(x, z) < ROAD_WIDTH / 2 + 1.5) continue;
+      if (clear.some((c) => Math.hypot(x - c.x, z - c.z) < c.r * 0.8)) continue;
+      const r = 0.7 + Math.random() * 0.6, h = 1.0 + Math.random() * 0.9;
+      q.setFromEuler(new THREE.Euler(0, Math.random() * 6.3, 0));
+      m.compose(new THREE.Vector3(x, h * 0.45, z), q, new THREE.Vector3(r, h * 0.6, r * (0.8 + Math.random() * 0.4)));
+      this.bushMesh.setMatrixAt(n, m);
+      this.bushMesh.setColorAt(n, new THREE.Color().setHSL(0.27 + Math.random() * 0.06, 0.35, 0.22 + Math.random() * 0.08));
+      this.trees.push({ x, z, r: r * 0.85, h });
+      n++;
+    }
+    this.scene.add(this.bushMesh);
   }
 }
 

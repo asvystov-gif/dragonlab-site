@@ -10,6 +10,10 @@ export interface TargetDef {
   /** static: stands still; road: drives along the road; wander: changes heading inside an arena. */
   behaviour?: 'static' | 'road' | 'wander';
   speed?: number;         // m/s
+  /** Obstacles: number of trees (default 350) and bushes (default 120). */
+  trees?: number; bushes?: number;
+  /** Analogue video breaking up with distance, 0 = clean link (default), 1 = normal. */
+  videoNoise?: number;
   turnEverySec?: number;  // wander: average time between heading changes
   turnRate?: number;      // wander: how fast the heading can change, rad/s (default 1.6)
   arena?: number;         // wander: radius of the area around the spawn point, m

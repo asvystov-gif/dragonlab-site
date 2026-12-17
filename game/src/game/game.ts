@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Drone, CAMERA_TILT, DRONE_RADIUS, DRONE_REST_Y } from '../flight/drone';
+import { VideoLink } from '../osd/video';
 import { Input } from '../flight/input';
 import { World } from '../world/world';
 import { Target, MODELLED, type TargetDef } from '../targets/target';
@@ -38,9 +39,11 @@ export class Game {
   private flightTime = 0;
   private targetTime = 0;       // starts when the drone leaves the ground
   private airborne = false;
+  private video!: VideoLink;
   /** Tumble rate while falling after a tree strike. */
   private spin = new THREE.Vector3();
   private fallT = 0;
+  private bush = false;
   private score = 0;
   private best = bestFor(roundFromUrl());
   private message = '';
@@ -64,6 +67,7 @@ export class Game {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     host.appendChild(this.renderer.domElement);
+    this.video = new VideoLink(host);
     this.world = new World(this.scene);
     this.input = new Input(this.renderer.domElement);
     this.input.onKeyPress((c) => this.onKey(c));
@@ -100,10 +104,11 @@ export class Game {
     this.target.onBurst = (from) => this.fireBurst(from);
     this.scene.add(this.target.group, this.target.fx);
 
-    this.world.scatterTrees(350, [
+    this.world.scatterTrees(this.def.trees ?? 350, [
       { x: 0, z: 0, r: 20 },
       { x: this.target.position.x, z: this.target.position.z, r: this.target.clearRadius },
-    ]);
+    ], this.def.bushes ?? 120);
+    this.video?.reset();
     this.drone.reset(this.startPos, 0);
     this.input.roll = this.input.pitch = 0;
   }
@@ -165,7 +170,7 @@ export class Game {
         if (this.drone.pos.y <= DRONE_REST_Y || this.fallT > 8) {
           this.drone.pos.y = Math.max(this.drone.pos.y, DRONE_REST_Y);
           this.drone.vel.set(0, 0, 0);
-          this.finishCrash('ЗІТКНЕННЯ З ДЕРЕВОМ — ДРОН УПАВ');
+          this.finishCrash(this.bush ? 'ЗАЧЕПИВ КУЩ — ДРОН УПАВ' : 'ЗІТКНЕННЯ З ДЕРЕВОМ — ДРОН УПАВ');
         }
         this.acc -= STEP;
       }
@@ -177,7 +182,9 @@ export class Game {
     this.target.updateFx(dt);
     this.updateTracers(dt);
     this.updateCamera();
-    this.renderer.render(this.scene, this.camera);
+    const flying = this.state === 'flying' && this.airborne;
+    this.video.update(dt, flying ? this.def.videoNoise ?? 0 : 0, this.drone.pos.distanceTo(this.startPos), this.drone.pos.y);
+    if (!this.video.frozen) this.renderer.render(this.scene, this.camera);
     this.updateOsd();
     this.updatePanel();
   }
@@ -254,10 +261,11 @@ export class Game {
   }
 
   /** The drone clips a tree: motors stop, it bounces off the tree and falls tumbling to the ground. */
-  private hitTree(t: { x: number; z: number; r: number }) {
+  private hitTree(t: { x: number; z: number; r: number; h: number }) {
     const d = this.drone;
     this.state = 'falling'; d.armed = false; this.fallT = 0; this.acc = 0;
-    this.message = 'ЗІТКНЕННЯ З ДЕРЕВОМ';
+    this.bush = t.h < 2.5;
+    this.message = this.bush ? 'ЗАЧЕПИВ КУЩ' : 'ЗІТКНЕННЯ З ДЕРЕВОМ';
     const n = new THREE.Vector3(d.pos.x - t.x, 0, d.pos.z - t.z);
     if (n.lengthSq() < 1e-6) n.set(1, 0, 0);
     n.normalize();
@@ -359,7 +367,7 @@ export class Game {
     this.osd.update({
       mode: d.mode === 'angle' ? 'СТАБ' : 'АКРО', armed: d.armed, flightTime: this.flightTime, targetTime: this.targetTime,
       voltage: d.battery.voltage, mah: d.battery.usedMah, throttle: d.throttle, speedKmh: d.speed * 3.6,
-      alt: Math.max(0, d.pos.y - DRONE_REST_Y), lq: Math.max(25, 100 - fromStart / 12),
+      alt: Math.max(0, d.pos.y - DRONE_REST_Y), lq: this.def.videoNoise ? this.video.lq : Math.max(25, 100 - fromStart / 12),
       roll: att.roll, pitch: att.pitch, score: this.score, round: this.def.round, roundName: this.def.name.toUpperCase() + (MODELLED.has(this.def.id) ? '' : ' [МАКЕТ]'), best: this.best,
       targetDist: this.target.concealed ? NaN : dist,
       targetBearing: this.target.concealed ? null : { x: bx, y: by, onScreen }, warnings, message,
