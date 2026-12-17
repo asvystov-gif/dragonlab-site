@@ -554,7 +554,7 @@ export class Game {
     const levels = ROUNDS.map((r) => `<span class="${r.round === this.def.round ? 'cur' : bestFor(r) > 0 ? 'done' : ''}">${r.round}</span>`).join('');
     return `<h1>DragonLab FPV simulator</h1>
       <div class="levels">${levels}</div>
-      <h2>ЗАВДАННЯ МІСІЇ · РІВЕНЬ ${this.def.round} З ${ROUNDS.length}</h2>
+      <h2>ЗАВДАННЯ МІСІЇ · РІВЕНЬ ${this.def.round}/${ROUNDS.length}</h2>
       <p class="target">Ціль: <b>${this.def.name}</b>, позначена літерою <b>Z</b></p>
       ${this.def.hint ? `<p>${this.def.hint[0].toUpperCase() + this.def.hint.slice(1)}.</p>` : ''}
       <p>Чим швидше й точніше — тим більше очок. Рекорд рівня: <b>${this.best}</b></p>
