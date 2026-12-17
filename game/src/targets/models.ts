@@ -685,7 +685,7 @@ function makeAmbush(b: Builder, count: number, spots?: THREE.Vector3[]) {
       men.forEach((m, i) => {
         // given spots (an ambush on the approach), or spread round the target away from the road and the start
         if (spots) m.pos.copy(spots[i]);
-        else for (let tries = 0; tries < 50; tries++) {
+        else for (let tries = 0; tries < 400; tries++) {
           const a = (i / count) * Math.PI * 2 + Math.random() * 1.2, d = ring + Math.random() * 12;
           m.pos.set(ctx.home.x + Math.cos(a) * d, 0, ctx.home.z + Math.sin(a) * d);
           if (roadDistance(m.pos.x, m.pos.z) > 8 && Math.hypot(m.pos.x, m.pos.z) > 35) break;
