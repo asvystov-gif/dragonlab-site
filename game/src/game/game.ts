@@ -303,7 +303,9 @@ export class Game {
     const f = this.def.fire;
     if (!f || this.state !== 'flying') return;
     const dist = from.distanceTo(this.drone.pos);
-    const hit = Math.random() < Math.max(0.03, f.baseHit - dist / 500 - this.drone.speed / 80);
+    let chance = Math.max(0.03, f.baseHit - dist / 500 - this.drone.speed / 80);
+    if (f.altScale) chance *= Math.exp(-Math.max(0, this.drone.pos.y - from.y) / f.altScale);   // higher = harder to hit
+    const hit = Math.random() < chance;
     this.underFire = 1.5;
     if (dist < 120) this.sound.shots();
     for (let i = 0; i < 3; i++) {

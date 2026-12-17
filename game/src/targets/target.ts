@@ -37,7 +37,8 @@ export interface TargetDef {
   weakMult?: number;      // score multiplier for a strike in a weak spot of the model
   hint?: string;          // shown in the menu
   /** The target shoots back at the drone (infantry). */
-  fire?: { range: number; burstSec: number; baseHit: number; hitsToLose: number };
+  /** altScale (m): above the shooter the hit chance falls as exp(-height / altScale), so flying high is safer. */
+  fire?: { range: number; burstSec: number; baseHit: number; hitsToLose: number; altScale?: number };
   smokeEverySec?: number; // the target lays a smoke screen now and then (tank)
 }
 
