@@ -1,4 +1,5 @@
 // Betaflight-style on-screen display, plain DOM over the canvas.
+import dragonUrl from './badges/dragon.svg?url';
 const css = `
 #osd{position:fixed;inset:0;pointer-events:none;font:700 clamp(13px,2.1vmin,22px)/1.15 "Lucida Console","Courier New",monospace;color:#fff;
   text-shadow:1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;letter-spacing:.04em;z-index:5}
@@ -11,6 +12,8 @@ const css = `
 #osd .warn{left:50%;top:62%;transform:translateX(-50%);text-align:center;color:#ff4040;animation:bl .6s steps(2) infinite}
 @keyframes bl{50%{opacity:0}}
 #osd .big{font-size:1.5em}
+#osd .badge{position:absolute;top:4%;height:clamp(40px,9vmin,90px);transform:translateX(-50%);opacity:.5}
+#osd .badge.l{left:27%}#osd .badge.r{left:73%}
 #osd .cross{left:50%;top:50%;width:0;height:0}
 #osd .cross i{position:absolute;background:#fff;box-shadow:0 0 0 1px #000}
 #horizon{position:absolute;left:50%;top:50%;width:0;height:0}
@@ -81,7 +84,8 @@ export class Osd {
       .map((k) => `<div class="o ${k}" data-k="${k}"></div>`).join('') +
       `<div class="o cross"><i style="left:-14px;top:-1px;width:10px;height:2px"></i><i style="left:4px;top:-1px;width:10px;height:2px"></i>
        <i style="left:-1px;top:-14px;width:2px;height:10px"></i><i style="left:-1px;top:4px;width:2px;height:10px"></i></div>
-       <div id="horizon"></div><div id="arrow">▲</div>`;
+       <div id="horizon"></div><div id="arrow">▲</div>
+       <img class="badge l" src="${dragonUrl}" alt="">`;
     document.body.appendChild(root);
     root.querySelectorAll<HTMLElement>('[data-k]').forEach((e) => (this.el[e.dataset.k!] = e));
     this.horizon = root.querySelector('#horizon')!;
