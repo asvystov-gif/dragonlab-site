@@ -13,8 +13,10 @@ const css = `
 #osd .warn{left:50%;top:62%;transform:translateX(-50%);text-align:center;color:#ff4040;animation:bl .6s steps(2) infinite}
 @keyframes bl{50%{opacity:0}}
 #osd .big{font-size:1.5em}
-#osd .badge{position:absolute;top:4%;height:clamp(40px,9vmin,90px);transform:translateX(-50%);opacity:.5}
-#osd .badge.l{left:27%}#osd .badge.r{left:73%}
+#osd{--badge:clamp(40px,9vmin,90px)}
+#osd .badge{position:absolute;top:max(2%,env(safe-area-inset-top));height:var(--badge);opacity:.5}
+#osd .badge.l{left:max(1.5%,env(safe-area-inset-left))}#osd .badge.r{right:max(1.5%,env(safe-area-inset-right))}
+#osd .tl{left:calc(1.5% + var(--badge) + 14px)}#osd .tr{right:calc(1.5% + var(--badge) + 14px)}
 #osd .cross{left:50%;top:50%;width:0;height:0}
 #osd .cross i{position:absolute;background:#fff;box-shadow:0 0 0 1px #000}
 #horizon{position:absolute;left:50%;top:50%;width:0;height:0}
