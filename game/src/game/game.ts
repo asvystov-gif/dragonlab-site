@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Drone, CAMERA_TILT, DRONE_RADIUS, DRONE_REST_Y } from '../flight/drone';
 import { VideoLink } from '../osd/video';
 import { RoadNets } from '../world/nets';
+import { TouchControls, isTouchDevice } from '../flight/touch';
 import { roadDistance } from '../world/road';
 import { Input } from '../flight/input';
 import { World } from '../world/world';
@@ -58,6 +59,8 @@ export class Game {
   private airborne = false;
   private video!: VideoLink;
   private nets!: RoadNets;
+  /** Phone or tablet: touch sticks instead of keyboard and mouse. */
+  private touch: TouchControls | null = null;
   /** Ambushes on the approach to the target (round 5). */
   private ambushes: ReturnType<typeof buildAmbushLine>[] = [];
   /** Why the drone was lost, shown once it has fallen to the ground. */
@@ -96,14 +99,40 @@ export class Game {
     this.nets = new RoadNets(this.scene);
     this.input = new Input(this.renderer.domElement);
     this.input.onKeyPress((c) => this.onKey(c));
+    if (isTouchDevice()) {
+      this.touch = new TouchControls((code) => this.onTouchButton(code));
+      document.body.classList.add('touch-on');
+    }
     this.osd.panel.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).closest('a')) return;
+      if (this.touch) { this.startTouchGame(); return; }
       if (!this.input.locked && this.state !== 'hit' && this.state !== 'crashed') this.renderer.domElement.requestPointerLock();
     });
     window.addEventListener('resize', () => this.resize());
     this.resize();
     this.reset();
     this.renderer.setAnimationLoop(() => this.frame());
+  }
+
+  /** Tap on the menu or the result: full screen, landscape if the phone allows it, and fly with the sticks. */
+  private startTouchGame() {
+    if (!this.touch) return;
+    if (this.state === 'hit' || this.state === 'crashed') this.reset();
+    const root = document.documentElement;
+    if (!document.fullscreenElement && root.requestFullscreen) {
+      root.requestFullscreen({ navigationUI: 'hide' }).then(() => {
+        const o = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+        o.lock?.('landscape').catch(() => {});
+      }).catch(() => {});
+    }
+    this.input.startTouch(() => this.touch!.sticks);
+    this.touch.show(true);
+  }
+
+  private onTouchButton(code: string) {
+    if (code === 'Pause') { this.input.stopTouch(); this.touch?.show(false); return; }
+    this.onKey(code);
+    if (code === 'KeyR') this.startTouchGame();
   }
 
   private resize() {
@@ -180,7 +209,7 @@ export class Game {
     if (digit) { this.setRound(Number(digit[1])); return; }
     if (code === 'BracketLeft') { this.setRound(this.def.round - 1); return; }
     if (code === 'BracketRight') { this.setRound(this.def.round + 1); return; }
-    if (code === 'KeyR') { this.reset(); if (!this.input.locked) this.renderer.domElement.requestPointerLock(); return; }
+    if (code === 'KeyR') { this.reset(); if (!this.input.locked && !this.touch) this.renderer.domElement.requestPointerLock(); return; }
     if (!this.input.locked) return;
     if (code === 'KeyM') { this.drone.toggleMode(); this.input.roll = this.input.pitch = 0; }
     if (code === 'KeyQ') this.input.roll = this.input.pitch = 0;   // level out (stabilised mode)
@@ -346,11 +375,18 @@ export class Game {
     d.pos.z = t.z + n.z * (t.r + DRONE_RADIUS * 0.6);
   }
 
+  /** What to do after a round: keys on a computer, a tap on a phone. */
+  private againHint() {
+    return this.touch
+      ? '<p><b>Торкніться — спробувати ще раз</b> · інший раунд — кнопками ◀ ▶ у грі</p>'
+      : '<p><kbd>R</kbd> — спробувати ще раз · <kbd>1</kbd>–<kbd>8</kbd> або <kbd>[</kbd> <kbd>]</kbd> — інший раунд</p>';
+  }
+
   private finishCrash(reason: string) {
     this.state = 'crashed'; this.drone.armed = false;
     this.message = reason; this.resultAt = performance.now() + 900;
     this.resultHtml = `<h1>ДРОН ВТРАЧЕНО</h1><p>${reason}</p>
-      <p><kbd>R</kbd> — спробувати ще раз · <kbd>1</kbd>–<kbd>8</kbd> або <kbd>[</kbd> <kbd>]</kbd> — інший раунд</p>`;
+      ${this.againHint()}`;
   }
 
   private finishHit() {
@@ -381,7 +417,7 @@ export class Game {
         <tr><td>Бонус за батарею</td><td>+${batBonus}</td></tr>
         <tr><td><b>Разом</b></td><td><b>${this.score}</b>${isBest ? ' — новий рекорд!' : ''}</td></tr>
       </table>
-      <p><kbd>R</kbd> — ще раз · <kbd>1</kbd>–<kbd>8</kbd> або <kbd>[</kbd> <kbd>]</kbd> — інший раунд</p>
+      ${this.againHint()}
       <p>Подобається? <a href="../#support">Підтримайте справжні дрони DragonLab</a></p>`;
   }
 
@@ -423,7 +459,7 @@ export class Game {
     if (this.jam > 0.15) warnings.push(this.jam >= 1 ? 'РЕБ!' : 'РЕБ');
     if (this.state === 'flying' && this.hits > 0) warnings.push(`ПОШКОДЖЕНО ${this.hits}/${this.def.fire?.hitsToLose ?? 3}`);
     let message = this.message || (this.hitMsg > 0 ? 'ВЛУЧАННЯ В ДРОН' : '');
-    if (!message && this.state === 'ready' && this.input.locked) message = 'ПРОБІЛ — АРМ';
+    if (!message && this.state === 'ready' && this.input.locked) message = this.touch ? 'ARM — СТАРТ' : 'ПРОБІЛ — АРМ';
 
     const v = this.target.position.clone().setY(this.target.position.y + 1).project(this.camera);
     let nx = v.x, ny = v.y;
@@ -444,11 +480,28 @@ export class Game {
   }
 
   private updatePanel() {
+    if (this.touch) {
+      this.touch.setArmed(this.drone.armed);
+      this.touch.show(this.input.locked && this.state !== 'hit' && this.state !== 'crashed');
+    }
     if ((this.state === 'hit' || this.state === 'crashed')) {
       if (performance.now() >= this.resultAt) {
         if (document.pointerLockElement) document.exitPointerLock();
         this.osd.showPanel(this.resultHtml);
       } else this.osd.showPanel(null);
+    } else if (!this.input.locked && this.touch) {
+      this.osd.showPanel(`<h1>DRAGONLAB FPV</h1>
+        <p>Уразьте ціль, позначену літерою <b>Z</b>. Чим швидше й чистіше — тим більше очок.</p>
+        <p>Раунд ${this.def.round}: <b>${this.def.name}</b>${this.def.hint ? ' — ' + this.def.hint : ''}</p>
+        <table>
+          <tr><td>Лівий палець</td><td>вгору / вниз — висота, вліво / вправо — поворот</td></tr>
+          <tr><td>Правий палець</td><td>нахил дрона (крен і тангаж); відпустіть — дрон вирівняється</td></tr>
+          <tr><td>ARM</td><td>старт; повторно — дизарм</td></tr>
+          <tr><td>РЕЖИМ</td><td>стабілізація / акро</td></tr>
+          <tr><td>⟲ · ◀ ▶ · ❚❚</td><td>заново · інший раунд · пауза</td></tr>
+        </table>
+        <p>Тримайте телефон горизонтально.</p>
+        <p><b>Торкніться, щоб почати</b></p>`);
     } else if (!this.input.locked) {
       this.osd.showPanel(`<h1>DRAGONLAB FPV</h1>
         <p>Уразьте ціль, позначену літерою <b>Z</b>. Чим швидше й чистіше — тим більше очок.</p>
