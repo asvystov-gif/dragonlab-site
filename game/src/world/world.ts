@@ -57,7 +57,7 @@ export class World {
 
   /** Scatter trees and bushes, keeping clear zones around given points (start, target). */
   scatterTrees(count: number, clear: { x: number; z: number; r: number }[], bushes = 0,
-    near?: { x: number; z: number; count: number }) {
+    near?: { x: number; z: number; count: number }, thicket?: { z0: number; z1: number; halfWidth: number }) {
     if (this.treeMesh) { this.scene.remove(this.treeMesh, this.crownMesh!); }
     if (this.bushMesh) { this.scene.remove(this.bushMesh); this.bushMesh = undefined; }
     this.trees = [];
@@ -68,6 +68,18 @@ export class World {
       if (clear.some((c) => Math.hypot(x - c.x, z - c.z) < c.r)) continue;
       this.trees.push({ x, z, r: 0.9, h: 6 + Math.random() * 6 });
     }
+    if (thicket) {
+      // a dense belt of tall trees on a jittered 4.2 m grid: gaps of about 2 m between trunks; the road stays open
+      for (let z = thicket.z0; z <= thicket.z1; z += 4.2) {
+        for (let x = -thicket.halfWidth; x <= thicket.halfWidth; x += 4.2) {
+          const tx = x + (Math.random() - 0.5) * 2.4, tz = z + (Math.random() - 0.5) * 2.4;
+          if (roadDistance(tx, tz) < ROAD_WIDTH / 2 + 1) continue;
+          if (clear.some((c) => Math.hypot(tx - c.x, tz - c.z) < c.r)) continue;
+          this.trees.push({ x: tx, z: tz, r: 0.9, h: 14 + Math.random() * 10 });
+        }
+      }
+    }
+    count = this.trees.length;
     const trunkGeo = new THREE.CylinderGeometry(0.25, 0.35, 1, 6);
     const crownGeo = new THREE.ConeGeometry(2, 1, 7);
     this.treeMesh = new THREE.InstancedMesh(trunkGeo, new THREE.MeshLambertMaterial({ color: 0x4b3a2a }), count);

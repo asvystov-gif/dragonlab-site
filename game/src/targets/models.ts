@@ -659,7 +659,7 @@ function makeCover(b: Builder, count: number) {
  * An ambush: riflemen lying in bushes away from the target. They do not move; while the drone is in range each
  * turns to it and fires bursts from the bush. The bushes are obstacles like any other.
  */
-function makeAmbush(b: Builder, count: number) {
+function makeAmbush(b: Builder, count: number, spots?: THREE.Vector3[]) {
   const bushMat = new THREE.MeshLambertMaterial({ color: 0x3a5f30, flatShading: true });
   const bushGeo = new THREE.IcosahedronGeometry(1, 1);
   const obstacles: Obstacle[] = [];
@@ -675,8 +675,9 @@ function makeAmbush(b: Builder, count: number) {
       obstacles.length = 0;
       const ring = (ctx.cfg.arena || 45) + 6;
       men.forEach((m, i) => {
-        // spread round the target, away from the road and from the drone's start at the origin
-        for (let tries = 0; tries < 50; tries++) {
+        // given spots (an ambush on the approach), or spread round the target away from the road and the start
+        if (spots) m.pos.copy(spots[i]);
+        else for (let tries = 0; tries < 50; tries++) {
           const a = (i / count) * Math.PI * 2 + Math.random() * 1.2, d = ring + Math.random() * 12;
           m.pos.set(ctx.home.x + Math.cos(a) * d, 0, ctx.home.z + Math.sin(a) * d);
           if (roadDistance(m.pos.x, m.pos.z) > 8 && Math.hypot(m.pos.x, m.pos.z) > 35) break;
@@ -712,6 +713,29 @@ function makeAmbush(b: Builder, count: number) {
         m.flashT = Math.max(0, m.flashT - dt);
         m.r.flash.visible = m.flashT > 0 && Math.floor(m.flashT * 14) % 2 === 0;
       }
+    },
+  };
+}
+
+/** Riflemen lying in bushes at given world spots, independent of the target (an ambush on the approach). */
+export function buildAmbushLine(spots: THREE.Vector3[], marking: string) {
+  const b = new Builder(marking);
+  const ambush = makeAmbush(b, spots.length, spots);
+  const ctx: UpdateCtx = {
+    drone: null, droneWorld: null, home: new THREE.Vector3(), destroyed: false,
+    cfg: { fireRange: 0, burstSec: 1.6, smokeEverySec: 0, arena: 0, cover: 0 },
+    burst: () => {}, toWorld: (v) => v.clone(),
+  };
+  ambush.init(ctx);
+  return {
+    group: b.fx,
+    obstacles: ambush.obstacles,
+    /** Per physics step; `drone` is the drone's world position while it flies. */
+    update(dt: number, drone: THREE.Vector3 | null, fire: { range: number; burstSec: number }, burst: (from: THREE.Vector3) => void) {
+      ctx.droneWorld = drone;
+      ctx.cfg.fireRange = fire.range; ctx.cfg.burstSec = fire.burstSec;
+      ctx.burst = (muzzle) => { muzzle.updateWorldMatrix(true, false); burst(muzzle.getWorldPosition(new THREE.Vector3())); };
+      ambush.update(dt, ctx);
     },
   };
 }

@@ -2,9 +2,11 @@ import * as THREE from 'three';
 import { Drone, CAMERA_TILT, DRONE_RADIUS, DRONE_REST_Y } from '../flight/drone';
 import { VideoLink } from '../osd/video';
 import { RoadNets } from '../world/nets';
+import { roadDistance } from '../world/road';
 import { Input } from '../flight/input';
 import { World } from '../world/world';
 import { Target, MODELLED, type TargetDef } from '../targets/target';
+import { buildAmbushLine } from '../targets/models';
 import { Osd } from '../osd/osd';
 import targetsData from '../data/targets.json';
 
@@ -14,6 +16,16 @@ const STEP = 1 / 240;
 const MIN_HIT_SPEED = 5;        // m/s: slower contact does not count as a strike
 // v2: records from the placeholder-model builds are ignored.
 const BEST_KEY = 'dragonlab-fpv-best-v2';
+
+/**
+ * Radius of an obstacle at height y, matching what is drawn: a bush is a round clump; a tree has a thin trunk up to
+ * a fifth of its height and then a cone of needles, 2 m across the base, narrowing to the top.
+ */
+function obstacleRadius(t: { r: number; h: number }, y: number) {
+  if (t.h < 2.5) return t.r;
+  const base = t.h * 0.2;
+  return y < base ? 0.35 : Math.max(0.35, 2 * (t.h - y) / (t.h - base));
+}
 const ROUNDS = targetsData.rounds as TargetDef[];
 
 /** Best score is kept per round. */
@@ -46,6 +58,8 @@ export class Game {
   private airborne = false;
   private video!: VideoLink;
   private nets!: RoadNets;
+  /** Ambushes on the approach to the target (round 5). */
+  private ambushes: ReturnType<typeof buildAmbushLine>[] = [];
   /** Why the drone was lost, shown once it has fallen to the ground. */
   private fallReason = '';
   /** Tumble rate while falling after a tree strike. */
@@ -105,18 +119,37 @@ export class Game {
     if (this.explosion) { this.scene.remove(this.explosion); this.explosion = undefined; }
     if (this.flash) { this.scene.remove(this.flash); this.flash = undefined; }
 
+    this.ambushes.forEach((a) => this.scene.remove(a.group));
+    this.ambushes = [];
     this.target = new Target(this.def);
-    const dist = 120 + Math.random() * 50;
+    const [dMin, dMax] = this.def.startDist ?? [120, 170];
+    const dist = dMin + Math.random() * (dMax - dMin);
     const side = this.def.behaviour === 'road' ? 0 : (Math.random() - 0.5) * 70;   // a road target snaps to the road
     this.target.place(side, -dist);
     this.target.onBurst = (from) => this.fireBurst(from);
     this.scene.add(this.target.group, this.target.fx);
 
-    this.world.scatterTrees(this.def.trees ?? 350, [
+    // ambushes across the approach: riflemen in bushes spread over 90 m, open ground round them
+    const clear = [
       { x: 0, z: 0, r: 20 },
       { x: this.target.position.x, z: this.target.position.z, r: this.target.clearRadius },
-    ], this.def.bushes ?? 120,
-    this.def.bushesNear ? { x: this.target.position.x, z: this.target.position.z, count: this.def.bushesNear } : undefined);
+    ];
+    for (const a of this.def.ambushes ?? []) {
+      const spots: THREE.Vector3[] = [];
+      while (spots.length < a.count) {
+        const p = new THREE.Vector3((Math.random() - 0.5) * 90, 0, -a.dist + (Math.random() - 0.5) * 16);
+        if (roadDistance(p.x, p.z) > 8 && spots.every((q) => q.distanceTo(p) > 12)) spots.push(p);
+      }
+      const line = buildAmbushLine(spots, this.def.marking);
+      this.ambushes.push(line);
+      this.scene.add(line.group);
+      clear.push({ x: 0, z: -a.dist, r: 30 });
+    }
+    const th = this.def.thicket;
+    this.world.scatterTrees(this.def.trees ?? 350, clear, this.def.bushes ?? 120,
+      this.def.bushesNear ? { x: this.target.position.x, z: this.target.position.z, count: this.def.bushesNear } : undefined,
+      th ? { z0: -th.to, z1: -th.from, halfWidth: th.halfWidth } : undefined);
+    this.ambushes.forEach((a) => this.world.trees.push(...a.obstacles));
     this.world.trees.push(...this.target.obstacles);   // ambush bushes are obstacles too
     // anti-drone net corridors over the road; the stretch where the truck starts stays open
     const tz = this.target.position.z;
@@ -170,6 +203,7 @@ export class Game {
         this.flightTime += STEP;
         if (this.airborne) this.targetTime += STEP;
         this.target.update(STEP, this.airborne ? this.drone.pos : null);
+        if (this.def.fire) for (const a of this.ambushes) a.update(STEP, this.airborne ? this.drone.pos : null, this.def.fire, (from) => this.fireBurst(from));
         this.collide();
         this.acc -= STEP;
         if (this.state !== 'flying') break;
@@ -262,7 +296,7 @@ export class Game {
     }
     for (const t of this.world.trees) {
       if (Math.abs(t.x - d.pos.x) > 3 || Math.abs(t.z - d.pos.z) > 3) continue;
-      if (d.pos.y < t.h && Math.hypot(t.x - d.pos.x, t.z - d.pos.z) < t.r + DRONE_RADIUS * 0.5) {
+      if (d.pos.y < t.h && Math.hypot(t.x - d.pos.x, t.z - d.pos.z) < obstacleRadius(t, d.pos.y) + DRONE_RADIUS * 0.5) {
         this.hitTree(t); return;
       }
     }

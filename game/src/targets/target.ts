@@ -18,6 +18,12 @@ export interface TargetDef {
   videoNoise?: number;
   /** Number of anti-drone net corridors over the road. */
   roadNets?: number;
+  /** Distance range of the target from the start, m (default 120-170). */
+  startDist?: [number, number];
+  /** Ambushes on the approach: riflemen in bushes across the way at distance z from the start. */
+  ambushes?: { dist: number; count: number }[];
+  /** A dense belt of tall trees across the way between `from` and `to` m from the start, `halfWidth` to each side. */
+  thicket?: { from: number; to: number; halfWidth: number };
   turnEverySec?: number;  // wander: average time between heading changes
   turnRate?: number;      // wander: how fast the heading can change, rad/s (default 1.6)
   arena?: number;         // wander: radius of the area around the spawn point, m
