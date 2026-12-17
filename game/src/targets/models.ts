@@ -3,6 +3,7 @@
 // up is Y, ground at y = 0. All vehicles are generic (no brands).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { roadDistance } from '../world/road';
 
 type V3 = [number, number, number];
 const vec = (p: V3) => new THREE.Vector3(p[0], p[1], p[2]);
@@ -11,6 +12,9 @@ const vec = (p: V3) => new THREE.Vector3(p[0], p[1], p[2]);
 export interface HitBox { half: THREE.Vector3; centre: THREE.Vector3 }
 
 /** A part of the target that gives the weak-spot score multiplier when struck. */
+/** An obstacle on the ground the drone can strike (world space). */
+export interface Obstacle { x: number; z: number; r: number; h: number }
+
 export interface WeakSpot { name: string; box: HitBox }
 
 /** What a model may use each physics step. */
@@ -53,11 +57,13 @@ export interface Model {
   fxUpdate?: (dt: number) => void;
   /** True while the target is hidden in its smoke. */
   concealed?: () => boolean;
+  /** Extra obstacles the model puts into the world (bushes of an ambush), world space; valid after init. */
+  obstacles: Obstacle[];
 }
 
 interface Parts {
   boxes: HitBox[]; cages?: HitBox[]; weak?: WeakSpot[]; motion?: { factor: number };
-  init?: Model['init']; update?: Model['update']; fxUpdate?: Model['fxUpdate']; concealed?: Model['concealed'];
+  init?: Model['init']; update?: Model['update']; fxUpdate?: Model['fxUpdate']; concealed?: Model['concealed']; obstacles?: Obstacle[];
 }
 const hb = (half: V3, centre: V3): HitBox => ({ half: vec(half), centre: vec(centre) });
 
@@ -439,7 +445,7 @@ class Builder {
     return {
       group: this.group, fx: this.fx, crew: this.crew, mats: this.mats,
       boxes: p.boxes, cages: p.cages ?? [], weak: p.weak ?? [], motion: p.motion ?? { factor: 1 },
-      init: p.init, update: p.update, fxUpdate: p.fxUpdate, concealed: p.concealed,
+      init: p.init, update: p.update, fxUpdate: p.fxUpdate, concealed: p.concealed, obstacles: p.obstacles ?? [],
     };
   }
 
@@ -649,6 +655,67 @@ function makeCover(b: Builder, count: number) {
   };
 }
 
+/**
+ * An ambush: riflemen lying in bushes away from the target. They do not move; while the drone is in range each
+ * turns to it and fires bursts from the bush. The bushes are obstacles like any other.
+ */
+function makeAmbush(b: Builder, count: number) {
+  const bushMat = new THREE.MeshLambertMaterial({ color: 0x3a5f30, flatShading: true });
+  const bushGeo = new THREE.IcosahedronGeometry(1, 1);
+  const obstacles: Obstacle[] = [];
+  const men = Array.from({ length: count }, () => {
+    const r = b.runner(b.fx);
+    const bush = new THREE.Group();
+    b.fx.add(bush);
+    return { r, bush, pos: new THREE.Vector3(), yaw: 0, fireT: 1 + Math.random() * 2, flashT: 0 };
+  });
+  return {
+    obstacles,
+    init: (ctx: UpdateCtx) => {
+      obstacles.length = 0;
+      const ring = (ctx.cfg.arena || 45) + 6;
+      men.forEach((m, i) => {
+        // spread round the target, away from the road and from the drone's start at the origin
+        for (let tries = 0; tries < 50; tries++) {
+          const a = (i / count) * Math.PI * 2 + Math.random() * 1.2, d = ring + Math.random() * 12;
+          m.pos.set(ctx.home.x + Math.cos(a) * d, 0, ctx.home.z + Math.sin(a) * d);
+          if (roadDistance(m.pos.x, m.pos.z) > 8 && Math.hypot(m.pos.x, m.pos.z) > 35) break;
+        }
+        m.r.group.position.copy(m.pos);
+        m.r.pose(0, 1);
+        // a clump of three or four bushes round the soldier, his head and rifle just showing
+        m.bush.clear();
+        const n = 3 + (i % 2);
+        for (let k = 0; k < n; k++) {
+          const a = (k / n) * Math.PI * 2 + Math.random() * 0.4, d = 1.6 + Math.random() * 0.4;
+          const bx = m.pos.x + Math.cos(a) * d, bz = m.pos.z + Math.sin(a) * d;
+          const r = 0.75 + Math.random() * 0.3, h = 1.1 + Math.random() * 0.4;
+          const o = new THREE.Mesh(bushGeo, bushMat);
+          o.position.set(bx, h * 0.45, bz);
+          o.scale.set(r, h * 0.6, r);
+          o.rotation.y = Math.random() * 6;
+          m.bush.add(o);
+          obstacles.push({ x: bx, z: bz, r: r * 0.85, h });
+        }
+      });
+    },
+    update: (dt: number, ctx: UpdateCtx) => {
+      const d = ctx.destroyed ? null : ctx.droneWorld;
+      for (const m of men) {
+        const inRange = !!d && ctx.cfg.fireRange > 0 && Math.hypot(d.x - m.pos.x, d.z - m.pos.z) < ctx.cfg.fireRange;
+        if (d && inRange) m.yaw += wrap(Math.atan2(-(d.z - m.pos.z), d.x - m.pos.x) - m.yaw) * Math.min(1, dt * 6);
+        m.r.group.rotation.y = m.yaw;
+        if (inRange) {
+          m.fireT -= dt;
+          if (m.fireT <= 0) { ctx.burst(m.r.muzzle); m.flashT = 0.26; m.fireT = ctx.cfg.burstSec * (0.7 + 0.6 * Math.random()); }
+        }
+        m.flashT = Math.max(0, m.flashT - dt);
+        m.r.flash.visible = m.flashT > 0 && Math.floor(m.flashT * 14) % 2 === 0;
+      }
+    },
+  };
+}
+
 // ------------------------------------------------------------------------------------ jeep (round 1)
 
 function buildJeep(b: Builder): HitBox {
@@ -766,9 +833,9 @@ function buildTruck(b: Builder): HitBox {
   return { half: new THREE.Vector3(4.0, 1.35, 1.25), centre: new THREE.Vector3(0.35, 1.65, 0) };
 }
 
-// ------------------------------------------------------------------------------------ motorbike (round 3)
+// ------------------------------------------------------------------------------------ motorbike (round 4)
 
-function buildMotorbike(b: Builder): HitBox {
+function buildMotorbike(b: Builder): Parts {
   const paint = b.mat(PAINT), dark = b.mat(STEEL, 0.5), rubber = b.mat(RUBBER, 0.95), rim = b.mat(GREY, 0.4),
     seat = b.mat(SEAT, 0.9), lamp = b.mat(LAMP, 0.3, { emissive: 0x2a2a20 });
 
@@ -806,10 +873,14 @@ function buildMotorbike(b: Builder): HitBox {
   b.roofMark(0.34, 0.32, 1.093);
   b.sideMarks(0.3, 0.32, 0.96, 0.175);
   b.roofMark(0.4, -0.82, 0.75);
-  return { half: new THREE.Vector3(1.15, 0.85, 0.4), centre: new THREE.Vector3(0, 0.85, 0) };
+  const ambush = makeAmbush(b, 4);                                       // riflemen firing from bushes round the field
+  return {
+    boxes: [{ half: new THREE.Vector3(1.15, 0.85, 0.4), centre: new THREE.Vector3(0, 0.85, 0) }],
+    init: ambush.init, update: ambush.update, obstacles: ambush.obstacles,
+  };
 }
 
-// ------------------------------------------------------------------------------------ assault group (round 4)
+// ------------------------------------------------------------------------------------ assault group (round 3)
 
 /**
  * Four riflemen. Each runs on his own, chaotically, over a wide field; when the drone comes within range each
@@ -1035,7 +1106,7 @@ export function buildModel(id: string, marking: string): Model {
   const b = new Builder(marking);
   switch (id) {
     case 'truck': return b.finish({ boxes: [buildTruck(b)] });
-    case 'motorbike': return b.finish({ boxes: [buildMotorbike(b)] });
+    case 'motorbike': return b.finish(buildMotorbike(b));
     case 'infantry': return b.finish(buildInfantry(b));
     case 'ifv': return b.finish(buildIfv(b));
     case 'tank': return b.finish(buildTank(b));

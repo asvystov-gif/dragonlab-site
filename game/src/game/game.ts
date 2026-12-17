@@ -16,7 +16,11 @@ const BEST_KEY = 'dragonlab-fpv-best-v2';
 const ROUNDS = targetsData.rounds as TargetDef[];
 
 /** Best score is kept per round. */
-const bestFor = (round: number) => Number(localStorage.getItem(`${BEST_KEY}-r${round}`) || 0);
+/** Rounds were renumbered (infantry and motorbike swapped): records are kept per target, read from the old key once. */
+const LEGACY_ROUND: Record<string, number> = { jeep: 1, truck: 2, motorbike: 3, infantry: 4, ifv: 5, tank: 6, launcher: 7, helicopter: 8 };
+const bestKey = (def: TargetDef) => `${BEST_KEY}-${def.id}`;
+const bestFor = (def: TargetDef) =>
+  Number(localStorage.getItem(bestKey(def)) ?? localStorage.getItem(`${BEST_KEY}-r${LEGACY_ROUND[def.id]}`) ?? 0);
 
 /** Round from the page address (?round=N), clamped to the existing rounds. */
 function roundFromUrl() {
@@ -45,7 +49,7 @@ export class Game {
   private fallT = 0;
   private bush = false;
   private score = 0;
-  private best = bestFor(roundFromUrl());
+  private best = bestFor(ROUNDS[roundFromUrl() - 1]);
   private message = '';
   private resultHtml = '';
   private resultAt = 0;
@@ -109,6 +113,7 @@ export class Game {
       { x: this.target.position.x, z: this.target.position.z, r: this.target.clearRadius },
     ], this.def.bushes ?? 120,
     this.def.bushesNear ? { x: this.target.position.x, z: this.target.position.z, count: this.def.bushesNear } : undefined);
+    this.world.trees.push(...this.target.obstacles);   // ambush bushes are obstacles too
     this.video?.reset();
     this.drone.reset(this.startPos, 0);
     this.input.roll = this.input.pitch = 0;
@@ -119,7 +124,7 @@ export class Game {
     n = Math.max(1, Math.min(ROUNDS.length, n));
     if (n === this.def.round) return;
     this.def = ROUNDS[n - 1];
-    this.best = bestFor(n);
+    this.best = bestFor(this.def);
     this.score = 0;
     const url = new URL(location.href);
     url.searchParams.set('round', String(n));
@@ -298,7 +303,7 @@ export class Game {
       : strike.cage ? '<tr><td>Влучання в захисну решітку</td><td>×1</td></tr>'
       : def.weakMult ? '<tr><td>Слабке місце</td><td>не влучили (×1)</td></tr>' : '';
     const isBest = this.score > this.best;
-    if (isBest) { this.best = this.score; localStorage.setItem(`${BEST_KEY}-r${def.round}`, String(this.best)); }
+    if (isBest) { this.best = this.score; localStorage.setItem(bestKey(def), String(this.best)); }
     this.target.destroy();
     this.spawnExplosion(d.pos);
     this.message = 'ЦІЛЬ УРАЖЕНО';

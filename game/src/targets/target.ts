@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { roadSlope, roadX } from '../world/road';
-import { buildModel, type HitBox, type WeakSpot, type UpdateCtx, type Model } from './models';
+import { buildModel, type HitBox, type WeakSpot, type UpdateCtx, type Model, type Obstacle } from './models';
 
 export type { HitBox };
 
@@ -62,6 +62,8 @@ export class Target {
   private modelUpdate?: Model['update'];
   private modelFxUpdate?: Model['fxUpdate'];
   private modelConcealed?: Model['concealed'];
+  /** Obstacles the target brings into the world (ambush bushes), world space; set by place(). */
+  readonly obstacles: Obstacle[];
   private mats: THREE.MeshStandardMaterial[];
   /** Crew figures: they disappear when the target is destroyed (no bodies). */
   private crew: THREE.Object3D[];
@@ -85,6 +87,7 @@ export class Target {
     this.modelUpdate = model.update;
     this.modelFxUpdate = model.fxUpdate;
     this.modelConcealed = model.concealed;
+    this.obstacles = model.obstacles;
     this.crew = model.crew;
     this.mats = model.mats;
     this.ctx = {
