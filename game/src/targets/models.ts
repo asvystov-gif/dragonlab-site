@@ -27,7 +27,11 @@ export interface UpdateCtx {
   home: THREE.Vector3;
   destroyed: boolean;
   /** Behaviour settings from the round data (0 = feature off). */
-  cfg: { fireRange: number; burstSec: number; smokeEverySec: number; arena: number; cover: number };
+  cfg: {
+    fireRange: number; burstSec: number; smokeEverySec: number; arena: number; cover: number;
+    /** Electronic-warfare vehicles round the target: how many, jamming radius, loop radius, speed range. */
+    ew?: { count: number; zone: number; loop: number; speed: [number, number] };
+  };
   /** The soldier with this muzzle fires a burst at the drone. */
   burst: (muzzle: THREE.Object3D) => void;
   /** Local point -> world point (new vector). */
@@ -54,16 +58,18 @@ export interface Model {
   /** Per physics step: behaviour, firing, hit boxes that move with the figures. */
   update?: (dt: number, ctx: UpdateCtx) => void;
   /** Per rendered frame: animation of the world-space effects. */
-  fxUpdate?: (dt: number) => void;
+  fxUpdate?: (dt: number, destroyed: boolean) => void;
   /** True while the target is hidden in its smoke. */
   concealed?: () => boolean;
   /** Extra obstacles the model puts into the world (bushes of an ambush), world space; valid after init. */
   obstacles: Obstacle[];
+  /** Jamming at a world point: 0 = clean, rising to 1 at the edge of a jamming zone, 1 inside it. */
+  jamming?: (world: THREE.Vector3) => number;
 }
 
 interface Parts {
   boxes: HitBox[]; cages?: HitBox[]; weak?: WeakSpot[]; motion?: { factor: number };
-  init?: Model['init']; update?: Model['update']; fxUpdate?: Model['fxUpdate']; concealed?: Model['concealed']; obstacles?: Obstacle[];
+  init?: Model['init']; update?: Model['update']; fxUpdate?: Model['fxUpdate']; concealed?: Model['concealed']; obstacles?: Obstacle[]; jamming?: Model['jamming'];
 }
 const hb = (half: V3, centre: V3): HitBox => ({ half: vec(half), centre: vec(centre) });
 
@@ -445,7 +451,7 @@ class Builder {
     return {
       group: this.group, fx: this.fx, crew: this.crew, mats: this.mats,
       boxes: p.boxes, cages: p.cages ?? [], weak: p.weak ?? [], motion: p.motion ?? { factor: 1 },
-      init: p.init, update: p.update, fxUpdate: p.fxUpdate, concealed: p.concealed, obstacles: p.obstacles ?? [],
+      init: p.init, update: p.update, fxUpdate: p.fxUpdate, concealed: p.concealed, obstacles: p.obstacles ?? [], jamming: p.jamming,
     };
   }
 
@@ -1125,6 +1131,216 @@ function buildTank(b: Builder): Parts {
   };
 }
 
+// ------------------------------------------------------------------------------------ missile launcher (round 7)
+
+/** Texture for the camouflage net: patches of greens and browns. */
+function camoNetTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  const colours = ['#4b5a33', '#5f6b3c', '#3a4529', '#6b5f3d'];
+  g.fillStyle = '#4f5c36';
+  g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 70; i++) {
+    g.fillStyle = colours[i % colours.length];
+    g.beginPath();
+    g.ellipse(Math.random() * 128, Math.random() * 128, 6 + Math.random() * 12, 4 + Math.random() * 9, Math.random() * 3, 0, Math.PI * 2);
+    g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+/**
+ * Electronic-warfare vehicles: jeeps with antenna masts that drive round loops passing close to the target, so
+ * that the target sits inside a jamming zone part of the time.
+ */
+function makeEwConvoy(b: Builder) {
+  const cars: { g: THREE.Group; centre: THREE.Vector3; r: number; w: number; a: number; dir: number }[] = [];
+  let zone = 35;
+  const antenna = (vb: Builder) => {
+    const dark = vb.mat(STEEL, 0.5), box = vb.mat(PAINT_DARK, 0.7), white = vb.mat(0xc9ccc4, 0.6);
+    vb.box([1.1, 0.55, 1.4], box, [-1.2, 1.75, 0], 0.05);                         // equipment box in the back
+    vb.cyl(0.06, 5.2, dark, [-1.5, 4.1, 0]);                                          // telescopic mast
+    for (const y of [5.2, 6.1]) vb.cyl(0.025, 1.6, dark, [-1.5, y, 0], 'z');        // cross arms
+    for (const z of [-0.8, 0.8]) for (const y of [5.2, 6.1]) vb.cyl(0.02, 0.9, white, [-1.5, y + 0.45, z]);   // whip antennas
+    vb.box([0.12, 0.5, 0.5], white, [-1.4, 6.7, 0], 0.03);                          // panel antenna on top
+    for (const z of [-0.6, 0.6]) vb.cyl(0.015, 1.6, dark, [0.4, 2.3, z]);           // whips on the bonnet
+    vb.cyl(0.32, 0.08, white, [-0.7, 2.1, 0.5], 'x', 14);                            // small dish
+  };
+  const convoy = {
+    init(ctx: UpdateCtx) {
+      const ew = ctx.cfg.ew;
+      if (!ew) return;
+      zone = ew.zone;
+      for (let i = 0; i < ew.count; i++) {
+        if (!cars[i]) {
+          const vb = new Builder('Z');
+          buildJeep(vb);
+          antenna(vb);
+          b.fx.add(vb.group);
+          cars.push({ g: vb.group, centre: new THREE.Vector3(), r: 0, w: 0, a: 0, dir: 1 });
+        }
+        // each loop's centre sits one loop radius away from the target, so the loop passes the target itself
+        const c = cars[i], ang = (i / ew.count) * Math.PI * 2 + Math.random() * 0.6;
+        c.r = ew.loop * (0.85 + Math.random() * 0.3);
+        c.centre.set(ctx.home.x + Math.cos(ang) * c.r, 0, ctx.home.z + Math.sin(ang) * c.r);
+        c.dir = i % 2 ? -1 : 1;
+        c.w = (ew.speed[0] + Math.random() * (ew.speed[1] - ew.speed[0])) / c.r;
+        c.a = Math.random() * Math.PI * 2;
+      }
+      convoy.update(0);
+    },
+    update(dt: number) {
+      for (const c of cars) {
+        c.a += c.dir * c.w * dt;
+        c.g.position.set(c.centre.x + Math.cos(c.a) * c.r, 0, c.centre.z + Math.sin(c.a) * c.r);
+        // direction of travel is the loop tangent; local front is +X, heading h points along (cos h, -sin h)
+        const tx = -Math.sin(c.a) * c.dir, tz = Math.cos(c.a) * c.dir;
+        c.g.rotation.y = Math.atan2(-tz, tx);
+      }
+    },
+    jamming(p: THREE.Vector3) {
+      let j = 0;
+      for (const c of cars) {
+        const d = Math.hypot(p.x - c.g.position.x, p.z - c.g.position.z);
+        j = Math.max(j, d <= zone ? 1 : Math.max(0, 1 - (d - zone) / 25) * 0.9);
+      }
+      return j;
+    },
+    /** Positions of the vehicles (world), for tests and the OSD. */
+    get positions() { return cars.map((c) => c.g.position); },
+  };
+  return convoy;
+}
+
+function buildLauncher(b: Builder): Parts {
+  const paint = b.mat(PAINT), dark = b.mat(STEEL, 0.6), rubber = b.mat(RUBBER, 0.95), rim = b.mat(GREY, 0.5),
+    glass = b.glass(), cont = b.mat(PAINT_DARK, 0.7);
+  // eight-wheel chassis
+  b.box([9.4, 0.5, 2.3], dark, [0, 1.15, 0], 0.05);
+  for (const x of [3.2, 1.7, -1.6, -3.1]) for (const z of [-1.2, 1.2]) b.wheel([x, 0.62, z], 0.62, 0.45, rubber, rim);
+  // cab
+  b.box([2.0, 1.5, 2.5], paint, [3.7, 2.15, 0], 0.15);
+  b.box([0.08, 0.55, 2.1], glass, [4.72, 2.45, 0], 0.02, [0, 0, -0.2]);
+  for (const z of [-1.26, 1.26]) b.box([0.9, 0.5, 0.04], glass, [3.8, 2.45, z], 0.02);
+  // equipment and the launch frame with two containers, raised a little
+  b.box([1.4, 1.2, 2.4], paint, [1.9, 2.0, 0], 0.08);
+  b.box([6.0, 0.25, 2.2], dark, [-1.4, 1.55, 0], 0.03);
+  const frame = new THREE.Group();
+  frame.position.set(-4.2, 1.8, 0);
+  frame.rotation.z = 0.12;
+  b.group.add(frame);
+  for (const z of [-0.55, 0.55]) {
+    b.box([6.6, 0.95, 0.95], cont, [3.2, 0.55, z], 0.08, [0, 0, 0], frame);
+    for (const x of [0.8, 3.2, 5.6]) b.box([0.12, 1.05, 1.05], dark, [x, 0.55, z], 0.02, [0, 0, 0], frame);   // bands
+  }
+  b.rod([1.0, 1.6, 0], [-1.6, 2.9, 0], 0.09, dark);                               // lifting ram
+  // camouflage net draped over the launcher: a sagging sheet on poles
+  const net = new THREE.PlaneGeometry(10, 5.4, 16, 8);
+  const pos = net.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i);
+    pos.setZ(i, 0.5 * Math.cos((x / 10) * Math.PI) * Math.cos((y / 5.4) * Math.PI) + (Math.random() - 0.5) * 0.25 - 0.3);
+  }
+  net.computeVertexNormals();
+  const tex = camoNetTexture();
+  tex.repeat.set(3, 2);
+  const netMesh = new THREE.Mesh(net, new THREE.MeshLambertMaterial({ map: tex, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
+  netMesh.rotation.x = -Math.PI / 2;
+  netMesh.position.set(-0.6, 3.9, 0);
+  b.group.add(netMesh);
+  for (const x of [-5, 3.5]) for (const z of [-2.3, 2.3]) b.cyl(0.05, 3.6, dark, [x, 1.8, z]);   // net poles
+  b.sideMarks(0.7, 3.4, 1.7, 1.26);
+  b.sideMarks(0.7, 1.9, 2.0, 1.21);
+
+  const ew = makeEwConvoy(b);
+  return {
+    boxes: [
+      hb([4.7, 0.45, 1.25], [0, 1.15, 0]),                // chassis
+      hb([1.0, 0.78, 1.27], [3.7, 2.15, 0]),              // cab
+      hb([0.7, 0.6, 1.2], [1.9, 2.0, 0]),                 // equipment
+      hb([3.3, 0.7, 1.1], [-1.2, 2.6, 0]),                // containers (a box round the slightly raised pair)
+      hb([5.0, 0.3, 2.7], [-0.6, 3.8, 0]),                // the net over them
+    ],
+    weak: [{ name: 'пускові контейнери', box: hb([3.3, 0.75, 1.15], [-1.2, 2.6, 0]) }],
+    init: (ctx) => ew.init(ctx),
+    update: (dt) => ew.update(dt),
+    jamming: (p) => ew.jamming(p),
+  };
+}
+
+// ------------------------------------------------------------------------------------ helicopter (round 8)
+
+function buildHelicopter(b: Builder): Parts {
+  const paint = b.camoMat(), dark = b.mat(STEEL, 0.5), glass = b.glass(), grey = b.mat(GREY, 0.5), blade = b.mat(0x1d1f1c, 0.7);
+  // fuselage: cabin, nose, engine housing on top, tail boom, fins
+  b.box([4.6, 1.9, 1.9], paint, [0.4, 1.6, 0], 0.4);
+  b.sphere(1.0, paint, [2.6, 1.45, 0], [1.2, 0.85, 0.92]);
+  b.sphere(0.95, glass, [2.75, 1.75, 0], [1.0, 0.75, 0.85]);                      // cockpit glazing
+  b.box([2.4, 0.7, 1.2], paint, [0.2, 2.85, 0], 0.25);                             // engines
+  for (const z of [-0.62, 0.62]) b.cyl(0.25, 0.3, dark, [-0.95, 2.85, z], 'x');   // exhausts
+  b.box([5.2, 0.5, 0.5], paint, [-4.4, 1.95, 0], 0.2, [0, 0, 0.05]);               // tail boom
+  b.box([1.1, 1.6, 0.12], paint, [-7.0, 2.7, 0], 0.05, [0, 0, -0.35]);             // tail fin
+  b.box([0.7, 0.08, 2.2], paint, [-6.3, 2.05, 0], 0.03);                           // stabiliser
+  for (const z of [-1.15, 1.15]) {                                                   // stub wings with rocket pods
+    b.box([1.0, 0.1, 0.9], paint, [0.4, 1.55, z * 1.3], 0.03);
+    b.cyl(0.22, 1.3, dark, [0.5, 1.3, z * 1.75], 'x');
+  }
+  for (const z of [-0.9, 0.9]) {                                                     // skids
+    b.cyl(0.05, 3.6, grey, [0.4, 0.1, z], 'x');
+    b.rod([1.4, 0.1, z], [1.3, 0.75, z * 0.8], 0.04, grey);
+    b.rod([-0.6, 0.1, z], [-0.5, 0.75, z * 0.8], 0.04, grey);
+  }
+  b.box([1.2, 1.0, 0.04], dark, [0.6, 1.55, 0.96], 0.02);                          // open side door (dark opening)
+  // main rotor on a mast, four blades and a faint blur disc; tail rotor
+  b.cyl(0.12, 0.5, dark, [0.3, 3.35, 0]);
+  const rotor = new THREE.Group();
+  rotor.position.set(0.3, 3.6, 0);
+  b.group.add(rotor);
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2;
+    b.box([6.6, 0.05, 0.32], blade, [Math.cos(a) * 3.3, 0, -Math.sin(a) * 3.3], 0.02, [0, a, 0], rotor);
+  }
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(6.6, 40), new THREE.MeshBasicMaterial({ color: 0x222222, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide }));
+  disc.rotation.x = -Math.PI / 2;
+  rotor.add(disc);
+  const tail = new THREE.Group();
+  tail.position.set(-7.1, 2.8, 0.25);
+  b.group.add(tail);
+  for (let i = 0; i < 2; i++) b.box([0.08, 1.5, 0.05], blade, [0, 0, 0], 0.01, [0, 0, i * Math.PI / 2], tail);
+
+  // door gunner
+  b.soldier({ hip: [0.6, 1.2, 0.5], lean: 0.1, hands: [[1.05, 1.6, 0.75], [1.0, 1.55, 0.95]], feet: [[0.75, 0.7, 0.4], [0.4, 0.7, 0.5]] });
+  const gunner = makeGunner(b, [1.15, 1.65, 1.0]);
+
+  b.sideMarks(0.9, -1.15, 1.75, 0.96);
+  b.sideMarks(0.8, -6.6, 2.2, 0.07);
+  b.roofMark(0.9, 0.2, 3.21);
+
+  let spin = 1;
+  return {
+    boxes: [
+      hb([2.75, 0.95, 0.95], [0.6, 1.6, 0]),            // cabin with the nose
+      hb([1.2, 0.4, 0.6], [0.2, 2.85, 0]),              // engines
+      hb([2.7, 0.3, 0.3], [-4.5, 1.95, 0]),             // tail boom
+      hb([0.6, 0.85, 0.15], [-7.0, 2.7, 0]),            // tail fin
+      hb([4.7, 0.2, 4.7], [0.3, 3.6, 0]),               // main rotor disc
+    ],
+    weak: [
+      { name: 'несучий гвинт', box: hb([4.7, 0.3, 4.7], [0.3, 3.6, 0]) },
+      { name: 'двигун', box: hb([1.3, 0.5, 0.7], [0.2, 2.9, 0]) },
+    ],
+    update: (dt, ctx) => gunner(dt, ctx),
+    fxUpdate: (dt, destroyed) => {
+      if (destroyed) spin = Math.max(0.15, spin - dt * 0.3);   // the rotor runs down after the hit
+      rotor.rotation.y -= dt * 28 * spin;
+      tail.rotation.z -= dt * 60 * spin;
+    },
+  };
+}
+
 /** Build the model for a target id (unknown ids get the jeep as a placeholder). */
 export function buildModel(id: string, marking: string): Model {
   const b = new Builder(marking);
@@ -1134,6 +1350,8 @@ export function buildModel(id: string, marking: string): Model {
     case 'infantry': return b.finish(buildInfantry(b));
     case 'ifv': return b.finish(buildIfv(b));
     case 'tank': return b.finish(buildTank(b));
+    case 'launcher': return b.finish(buildLauncher(b));
+    case 'helicopter': return b.finish(buildHelicopter(b));
     default: return b.finish({ boxes: [buildJeep(b)] });
   }
 }

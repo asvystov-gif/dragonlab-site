@@ -62,6 +62,9 @@ export class Game {
   private ambushes: ReturnType<typeof buildAmbushLine>[] = [];
   /** Why the drone was lost, shown once it has fallen to the ground. */
   private fallReason = '';
+  /** Electronic-warfare jamming at the drone (0..1) and how long it has been inside a zone. */
+  private jam = 0;
+  private jamT = 0;
   /** Tumble rate while falling after a tree strike. */
   private spin = new THREE.Vector3();
   private fallT = 0;
@@ -115,7 +118,7 @@ export class Game {
     if (this.target) this.scene.remove(this.target.group, this.target.fx);
     this.tracers.forEach((t) => this.scene.remove(t.mesh));
     this.tracers = [];
-    this.hits = 0; this.underFire = 0; this.hitMsg = 0;
+    this.hits = 0; this.underFire = 0; this.hitMsg = 0; this.jam = 0; this.jamT = 0;
     if (this.explosion) { this.scene.remove(this.explosion); this.explosion = undefined; }
     if (this.flash) { this.scene.remove(this.flash); this.flash = undefined; }
 
@@ -203,6 +206,13 @@ export class Game {
         this.flightTime += STEP;
         if (this.airborne) this.targetTime += STEP;
         this.target.update(STEP, this.airborne ? this.drone.pos : null);
+        // inside an EW zone the control link fails after a moment: the flight controller's failsafe cuts the motors
+        if (this.airborne && this.target.jamming(this.drone.pos) >= 1) this.jamT += STEP;
+        else this.jamT = Math.max(0, this.jamT - STEP);
+        if (this.jamT > 0.8 && this.state === 'flying') {
+          this.startFall('РЕБ — ВТРАТА СИГНАЛУ', 'РЕБ: ВТРАТА КЕРУВАННЯ — ДРОН УПАВ', 0.4);
+          break;
+        }
         if (this.def.fire) for (const a of this.ambushes) a.update(STEP, this.airborne ? this.drone.pos : null, this.def.fire, (from) => this.fireBurst(from));
         this.collide();
         this.acc -= STEP;
@@ -229,8 +239,9 @@ export class Game {
     this.target.updateFx(dt);
     this.updateTracers(dt);
     this.updateCamera();
-    const flying = this.state === 'flying' && this.airborne;
-    this.video.update(dt, flying ? this.def.videoNoise ?? 0 : 0, this.drone.pos.distanceTo(this.startPos), this.drone.pos.y);
+    const flying = (this.state === 'flying' && this.airborne) || this.state === 'falling';
+    this.jam = flying ? this.target.jamming(this.drone.pos) : 0;
+    this.video.update(dt, flying ? this.def.videoNoise ?? 0 : 0, this.drone.pos.distanceTo(this.startPos), this.drone.pos.y, this.jam);
     if (!this.video.frozen) this.renderer.render(this.scene, this.camera);
     this.updateOsd();
     this.updatePanel();
@@ -312,12 +323,19 @@ export class Game {
   }
 
   /** The drone clips a tree: motors stop, it bounces off the tree and falls tumbling to the ground. */
+  /** Motors stop and the drone falls, tumbling; the round is lost once it is on the ground. */
+  private startFall(message: string, reason: string, spin: number) {
+    this.state = 'falling'; this.drone.armed = false; this.fallT = 0; this.acc = 0;
+    this.message = message;
+    this.fallReason = reason;
+    const r = () => (Math.random() - 0.5) * 2;
+    this.spin.set(r() * 9 * spin, r() * 5 * spin, r() * 9 * spin);
+  }
+
   private hitTree(t: { x: number; z: number; r: number; h: number }) {
     const d = this.drone;
-    this.state = 'falling'; d.armed = false; this.fallT = 0; this.acc = 0;
     const bush = t.h < 2.5;
-    this.message = bush ? 'ЗАЧЕПИВ КУЩ' : 'ЗІТКНЕННЯ З ДЕРЕВОМ';
-    this.fallReason = bush ? 'ЗАЧЕПИВ КУЩ — ДРОН УПАВ' : 'ЗІТКНЕННЯ З ДЕРЕВОМ — ДРОН УПАВ';
+    this.startFall(bush ? 'ЗАЧЕПИВ КУЩ' : 'ЗІТКНЕННЯ З ДЕРЕВОМ', bush ? 'ЗАЧЕПИВ КУЩ — ДРОН УПАВ' : 'ЗІТКНЕННЯ З ДЕРЕВОМ — ДРОН УПАВ', 1);
     const n = new THREE.Vector3(d.pos.x - t.x, 0, d.pos.z - t.z);
     if (n.lengthSq() < 1e-6) n.set(1, 0, 0);
     n.normalize();
@@ -326,8 +344,6 @@ export class Game {
     d.vel.multiplyScalar(0.3);
     d.pos.x = t.x + n.x * (t.r + DRONE_RADIUS * 0.6);                // out of the trunk
     d.pos.z = t.z + n.z * (t.r + DRONE_RADIUS * 0.6);
-    const r = () => (Math.random() - 0.5) * 2;
-    this.spin.set(r() * 9, r() * 5, r() * 9);
   }
 
   private finishCrash(reason: string) {
@@ -404,11 +420,12 @@ export class Game {
     if (d.armed && d.battery.fraction < 0.1) warnings.push('БАТАРЕЯ');
     if (this.state === 'flying' && this.underFire > 0) warnings.push('ПІД ВОГНЕМ');
     if (this.state === 'flying' && this.target.concealed) warnings.push('ЦІЛЬ У ДИМУ');
+    if (this.jam > 0.15) warnings.push(this.jam >= 1 ? 'РЕБ!' : 'РЕБ');
     if (this.state === 'flying' && this.hits > 0) warnings.push(`ПОШКОДЖЕНО ${this.hits}/${this.def.fire?.hitsToLose ?? 3}`);
     let message = this.message || (this.hitMsg > 0 ? 'ВЛУЧАННЯ В ДРОН' : '');
     if (!message && this.state === 'ready' && this.input.locked) message = 'ПРОБІЛ — АРМ';
 
-    const v = this.target.position.clone().setY(1).project(this.camera);
+    const v = this.target.position.clone().setY(this.target.position.y + 1).project(this.camera);
     let nx = v.x, ny = v.y;
     if (v.z > 1) { nx = -nx; ny = -ny; }
     const onScreen = v.z <= 1 && Math.abs(v.x) < 0.88 && Math.abs(v.y) < 0.88;

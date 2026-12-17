@@ -7,8 +7,14 @@ export type { HitBox };
 export interface TargetDef {
   round: number; id: string; name: string; base: number; normTimeSec: number;
   marking: string; moving: boolean;
-  /** static: stands still; road: drives along the road; wander: changes heading inside an arena. */
-  behaviour?: 'static' | 'road' | 'wander';
+  /**
+   * static: stands still; road: drives along the road; wander: changes heading inside an arena;
+   * fly: flies a figure of eight round the spawn point (radius m, altitude m), banking in the turns.
+   */
+  behaviour?: 'static' | 'road' | 'wander' | 'fly';
+  radius?: number; altitude?: number;
+  /** Electronic-warfare vehicles round the target: count, jamming radius m, loop radius m, speed range m/s. */
+  ew?: { count: number; zone: number; loop: number; speed: [number, number] };
   speed?: number;         // m/s
   /** Obstacles: number of trees (default 350) and bushes (default 120). */
   trees?: number; bushes?: number;
@@ -35,7 +41,7 @@ export interface TargetDef {
 }
 
 /** Targets that already have their own model; the others fall back to a placeholder jeep. */
-export const MODELLED = new Set(['jeep', 'truck', 'motorbike', 'infantry', 'ifv', 'tank']);
+export const MODELLED = new Set(['jeep', 'truck', 'motorbike', 'infantry', 'ifv', 'tank', 'launcher', 'helicopter']);
 
 const ROAD_HALF_LENGTH = 540;   // the truck turns round before the end of the road
 const TURN_RATE = 1.6;          // rad/s, default turn rate of a wandering target
@@ -70,6 +76,10 @@ export class Target {
   private modelUpdate?: Model['update'];
   private modelFxUpdate?: Model['fxUpdate'];
   private modelConcealed?: Model['concealed'];
+  private modelJamming?: Model['jamming'];
+  /** fly: position on the figure of eight (parameter) and the fall after a hit. */
+  private flyT = 0;
+  private fallV = 0;
   /** Obstacles the target brings into the world (ambush bushes), world space; set by place(). */
   readonly obstacles: Obstacle[];
   private mats: THREE.MeshStandardMaterial[];
@@ -95,19 +105,22 @@ export class Target {
     this.modelUpdate = model.update;
     this.modelFxUpdate = model.fxUpdate;
     this.modelConcealed = model.concealed;
+    this.modelJamming = model.jamming;
     this.obstacles = model.obstacles;
     this.crew = model.crew;
     this.mats = model.mats;
     this.ctx = {
       drone: null, droneWorld: null, home: this.home, destroyed: false,
-      cfg: { fireRange: def.fire?.range ?? 0, burstSec: def.fire?.burstSec ?? 1.6, smokeEverySec: def.smokeEverySec ?? 0, arena: def.arena ?? 45, cover: 0 },
+      cfg: { fireRange: def.fire?.range ?? 0, burstSec: def.fire?.burstSec ?? 1.6, smokeEverySec: def.smokeEverySec ?? 0, arena: def.arena ?? 45, cover: 0, ew: def.ew },
       burst: (muzzle) => {
         muzzle.updateWorldMatrix(true, false);
         this.onBurst?.(muzzle.getWorldPosition(new THREE.Vector3()));
       },
       toWorld: (local) => this.group.localToWorld(local.clone()),
     };
-    if (def.id === 'infantry') {
+    if (def.ew) {
+      this.clearRadius = def.ew.loop * 2.3 + 12;                              // the EW vehicles' loops stay free of trees
+    } else if (def.id === 'infantry') {
       this.clearRadius = (def.arena ?? 45) + 8;                                // the riflemen roam the whole arena
     } else if (def.behaviour === 'wander') {
       // keep the arena free of trees, including the room needed to turn round at its edge
@@ -121,6 +134,9 @@ export class Target {
   /** Hidden in its own smoke: the OSD then cannot point at it. */
   get concealed() { return !this.destroyed && !!this.modelConcealed?.(); }
 
+  /** Electronic-warfare jamming at a world point (0 clean .. 1 inside a zone); it stays on after the hit. */
+  jamming(p: THREE.Vector3) { return this.modelJamming?.(p) ?? 0; }
+
   /** Put the target at (x, z) and pick a starting direction for its behaviour. */
   place(x: number, z: number) {
     // the pilot starts at the origin: the truck drives away from him, so the drone has to catch it up
@@ -133,6 +149,12 @@ export class Target {
     this.wantHeading = this.heading;
     this.turnTimer = 1;
     this.group.rotation.y = this.heading;
+    if (this.def.behaviour === 'fly') {
+      this.group.rotation.order = 'YXZ';                          // heading, then bank about the nose, then pitch
+      this.flyT = Math.random() * Math.PI * 2;
+      this.fallV = 0;
+      this.flyStep(0);
+    }
     this.group.updateMatrixWorld();
     this.modelInit?.(this.ctx);
   }
@@ -149,6 +171,7 @@ export class Target {
     const behaviour = this.def.behaviour ?? 'static';
     if (this.destroyed || behaviour === 'static') return;
 
+    if (behaviour === 'fly') { this.flyStep(dt); return; }
     if (behaviour === 'road') {
       // follow the winding centre line; turn round near the ends
       if (this.position.z < -ROAD_HALF_LENGTH) this.roadDir = 1;
@@ -183,8 +206,38 @@ export class Target {
     this.group.updateMatrixWorld();   // keep the hit test in step with the physics
   }
 
-  /** Per rendered frame: animate the effects (smoke) even when the round is over. */
-  updateFx(dt: number) { this.modelFxUpdate?.(dt); }
+  /** The figure of eight (lemniscate of Gerono) round the spawn point, at a constant speed along the path. */
+  private flyPoint(t: number) {
+    const A = this.def.radius ?? 140, h = this.def.altitude ?? 45;
+    return new THREE.Vector3(this.home.x + A * Math.sin(t), h + 6 * Math.sin(t * 1.5), this.home.z + A * Math.sin(t) * Math.cos(t));
+  }
+
+  private flyStep(dt: number) {
+    const A = this.def.radius ?? 140, v = this.def.speed ?? 24;
+    const dp = Math.hypot(Math.cos(this.flyT), Math.cos(2 * this.flyT)) * A;     // |dP/dt| of the path
+    this.flyT += (v * dt) / Math.max(dp, 1);
+    const p = this.flyPoint(this.flyT), ahead = this.flyPoint(this.flyT + 0.02);
+    const heading = Math.atan2(-(ahead.z - p.z), ahead.x - p.x);
+    const turn = dt > 0 ? wrapPi(heading - this.heading) / dt : 0;              // rad/s
+    this.heading = heading;
+    // bank into the turn (coordinated turn: tan bank = v * turn rate / g), nose a little down in forward flight
+    const bank = Math.max(-0.6, Math.min(0.6, Math.atan((v * turn) / 9.81)));
+    this.position.copy(p);
+    this.group.rotation.set(-bank, heading, -0.08);
+    this.group.updateMatrixWorld();
+  }
+
+  /** Per rendered frame: animate the effects (smoke, rotors) and a shot-down aircraft falling, even after the round. */
+  updateFx(dt: number) {
+    this.modelFxUpdate?.(dt, this.destroyed);
+    if (this.destroyed && this.def.behaviour === 'fly' && this.position.y > 0) {
+      this.fallV += 9.81 * dt;
+      this.position.y = Math.max(0, this.position.y - this.fallV * dt);
+      this.group.rotation.y += dt * 2.2;                                          // spins as it goes down
+      this.group.rotation.x *= 1 - dt;
+      this.group.updateMatrixWorld();
+    }
+  }
 
   /** Is the point (world space) inside a hit box grown by `radius`? */
   contains(p: THREE.Vector3, radius: number) {

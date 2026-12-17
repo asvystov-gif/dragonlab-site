@@ -32,8 +32,8 @@ export class VideoLink {
    * @param dist distance from the pilot, m
    * @param alt height above the ground, m
    */
-  update(dt: number, strength: number, dist: number, alt: number) {
-    if (strength <= 0) { if (this.lq !== 100) this.reset(); return; }
+  update(dt: number, strength: number, dist: number, alt: number, jam = 0) {
+    if (strength <= 0 && jam <= 0) { if (this.lq !== 100) this.reset(); return; }
     // steady weakening with distance, worse close to the ground (obstacles, ground reflections)
     const weak = Math.min(1, Math.max(0, (dist - 90) / 350) + (alt < 4 ? (4 - alt) * 0.06 : 0)) * strength;
     if (this.event > 0) this.event -= dt;
@@ -41,9 +41,10 @@ export class VideoLink {
       this.event = 0.15 + Math.random() * (0.4 + 1.2 * weak);
       this.eventPower = Math.min(1, 0.45 + Math.random() * 0.4 + 0.3 * weak);
     }
-    const level = Math.max(0.12 * weak, this.event > 0 ? this.eventPower : 0);
-    this.lq = Math.round(Math.max(5, 100 - 70 * weak - 60 * (this.event > 0 ? this.eventPower : 0)));
-    this.frozen = this.event > 0 && this.eventPower > 0.85 && Math.random() < 0.7;
+    // electronic warfare: the closer to a jammer, the heavier the snow; inside its zone the picture is all but gone
+    const level = Math.max(0.12 * weak, this.event > 0 ? this.eventPower : 0, jam >= 1 ? 0.97 : jam * 0.8);
+    this.lq = Math.round(Math.max(0, 100 - 70 * weak - 60 * (this.event > 0 ? this.eventPower : 0) - 100 * jam));
+    this.frozen = (this.event > 0 && this.eventPower > 0.85 && Math.random() < 0.7) || (jam >= 1 && Math.random() < 0.5);
     if (level < 0.02) { this.canvas.style.opacity = '0'; return; }
     this.draw(level, dt);
   }
