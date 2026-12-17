@@ -57,7 +57,7 @@ export class World {
     // A winding dirt road (serpentine) gives a strong motion cue and a sensible place for a vehicle.
     const roadTex = noiseTexture([120, 104, 80], 30);
     roadTex.wrapS = roadTex.wrapT = THREE.RepeatWrapping;
-    const road = new THREE.Mesh(roadGeometry(), new THREE.MeshLambertMaterial({ map: roadTex, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    const road = new THREE.Mesh(roadGeometry(), new THREE.MeshLambertMaterial({ map: roadTex, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -24 }));
     scene.add(road);
     this.road = road;
   }
@@ -169,7 +169,7 @@ export class World {
 function roadY(x: number, z: number) {
   let y = meshY(x, z);
   for (const [dx, dz] of [[1.25, 0], [-1.25, 0], [0, 1.25], [0, -1.25]]) y = Math.max(y, meshY(x + dx, z + dz));
-  return y + 0.12;
+  return y + 0.15;
 }
 
 /** A ribbon along the road centre line, 2 m steps. */

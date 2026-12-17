@@ -47,7 +47,7 @@ export class RoadNets {
     }
     if (!count) return;
     const tex = netTexture();
-    const mat = new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    const mat = new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -12 });
     const poleMat = new THREE.MeshLambertMaterial({ color: 0x5a4a36 });
     const poleGeo = new THREE.CylinderGeometry(0.08, 0.1, NET_HEIGHT + 0.3, 6);
     for (const s of this.sections) {

@@ -47,7 +47,7 @@ function roundFromUrl() {
 export class Game {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
-  private camera = new THREE.PerspectiveCamera(100, 1, 0.1, 1500);
+  private camera = new THREE.PerspectiveCamera(100, 1, 0.25, 1500);
   private world: World;
   private drone = new Drone();
   private input: Input;
