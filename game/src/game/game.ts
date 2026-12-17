@@ -445,7 +445,7 @@ export class Game {
     this.resultAt = performance.now() + 1100;
     const t = this.targetTime;
     this.resultHtml = `<h1>ЦІЛЬ УРАЖЕНО</h1>
-      <p>Раунд ${def.round}: ${def.name} <b>Z</b></p>
+      <p>Рівень ${def.round}: ${def.name} <b>Z</b></p>
       <table>
         <tr><td>Час ураження</td><td><b>${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}</b></td></tr>
         <tr><td>Базові очки</td><td>${def.base}</td></tr>
@@ -460,12 +460,12 @@ export class Game {
       this.resultCls = 'cert';
       this.resultHtml = `<h1>ВІТАЄМО!</h1>
         <p>Ви успішно склали всі ${ROUNDS.length} випробувань і отримуєте<br><b>сертифікацію віртуального пілота DragonLab</b>.</p>
-        <p>Сума ваших рекордів у всіх раундах: <b>${total}</b></p>
+        <p>Сума ваших рекордів на всіх рівнях: <b>${total}</b></p>
         ${this.resultHtml.replace('<h1>ЦІЛЬ УРАЖЕНО</h1>', '<h2>ОСТАННЄ ВИПРОБУВАННЯ</h2>')}
         <p>Подобається? <a href="../#support">Підтримайте справжні дрони DragonLab</a></p>
         <p class="go">${this.touch ? 'Торкніться' : 'Клацніть'} — пройти випробування знову</p>`;
     } else {
-      this.resultHtml += `<p class="go">Наступний раунд через {{N}} с · ${this.touch ? 'торкніться' : 'клацніть'}, щоб перейти зараз</p>
+      this.resultHtml += `<p class="go">Наступний рівень через {{N}} с · ${this.touch ? 'торкніться' : 'клацніть'}, щоб перейти зараз</p>
         <p>Подобається? <a href="../#support">Підтримайте справжні дрони DragonLab</a></p>`;
     }
   }
@@ -544,17 +544,20 @@ export class Game {
         this.osd.showPanel(this.resultHtml.replace('{{N}}', String(left)), this.resultCls);
       } else this.osd.showPanel(null);
     } else if (!this.input.locked) {
-      this.osd.showPanel([this.missionCard(), this.controlsCard()]);
+      this.osd.showPanel([[this.missionCard(), 'mission'], [this.controlsCard(), 'ctrl']]);
     } else this.osd.showPanel(null);
   }
 
   /** The mission briefing for the current round. */
   private missionCard() {
-    return `<h1>DRAGONLAB FPV</h1>
-      <h2>ЗАВДАННЯ МІСІЇ · РАУНД ${this.def.round} З ${ROUNDS.length}</h2>
-      <p>Ціль: <b>${this.def.name}</b>, позначена літерою <b>Z</b>.</p>
+    // levels 1..8: passed ones (a record exists) green, the current one highlighted
+    const levels = ROUNDS.map((r) => `<span class="${r.round === this.def.round ? 'cur' : bestFor(r) > 0 ? 'done' : ''}">${r.round}</span>`).join('');
+    return `<h1>DragonLab FPV simulator</h1>
+      <div class="levels">${levels}</div>
+      <h2>ЗАВДАННЯ МІСІЇ · РІВЕНЬ ${this.def.round} З ${ROUNDS.length}</h2>
+      <p class="target">Ціль: <b>${this.def.name}</b>, позначена літерою <b>Z</b></p>
       ${this.def.hint ? `<p>${this.def.hint[0].toUpperCase() + this.def.hint.slice(1)}.</p>` : ''}
-      <p>Чим швидше й точніше — тим більше очок. Рекорд раунду: <b>${this.best}</b></p>
+      <p>Чим швидше й точніше — тим більше очок. Рекорд рівня: <b>${this.best}</b></p>
       <p class="go">${this.touch ? 'Торкніться, щоб почати' : 'Клацніть, щоб почати'}</p>`;
   }
 
@@ -565,7 +568,7 @@ export class Game {
       ['Правий палець', 'нахил дрона (крен і тангаж); відпустіть — дрон вирівняється'],
       ['ARM', 'старт; повторно — дизарм'],
       ['РЕЖИМ', 'стабілізація / акро'],
-      ['⟲', 'почати раунд заново'],
+      ['⟲', 'почати рівень заново'],
       ['🔊', 'звук увімкнути / вимкнути'],
       ['❚❚', 'пауза'],
     ] : [
@@ -575,7 +578,7 @@ export class Game {
       ['<kbd>A</kbd> / <kbd>D</kbd>', 'поворот вліво / вправо'],
       ['<kbd>Пробіл</kbd>', 'арм (старт); повторно — дизарм'],
       ['<kbd>M</kbd>', 'режим: стабілізація / акро'],
-      ['<kbd>R</kbd>', 'почати раунд заново'],
+      ['<kbd>R</kbd>', 'почати рівень заново'],
       ['<kbd>N</kbd>', 'звук увімкнути / вимкнути'],
       ['<kbd>Esc</kbd>', 'пауза'],
     ];

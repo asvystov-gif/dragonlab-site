@@ -19,8 +19,18 @@ const css = `
 #panel{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);color:#fff;
   font:500 clamp(14px,2.2vmin,20px)/1.5 system-ui,sans-serif;text-align:center;z-index:10;cursor:pointer}
 #panel .card{background:rgba(12,14,12,.92);border:1px solid #ffffff44;border-radius:10px;padding:28px 40px;max-width:min(560px,92vw)}
-#panel .cards{display:flex;gap:18px;align-items:stretch;justify-content:center;flex-wrap:wrap;max-width:96vw;max-height:96vh;overflow:auto}
-#panel .cards .card{padding:22px 28px;max-width:min(470px,94vw);flex:1 1 300px}
+#panel .cards{display:flex;flex-direction:column;gap:12px;align-items:center;max-width:96vw;max-height:96vh;overflow:auto;padding:4px;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#panel .cards .card{width:min(620px,92vw);box-sizing:border-box}
+#panel .mission{border:2px solid #ffd400;box-shadow:0 0 24px #ffd40044;padding:20px 30px}
+#panel .mission h1{font-size:1.6em}
+#panel .mission .target{font-size:1.25em;margin:6px 0}
+#panel .ctrl{padding:10px 22px;font-size:.82em;line-height:1.35;background:rgba(12,14,12,.8);border-color:#ffffff2a}
+#panel .ctrl h2{font-size:1em;color:#cfcfcf;margin:0 0 4px}
+#panel .ctrl table{margin:0 auto}#panel .ctrl td{padding:1px 8px}
+#panel .levels{display:flex;gap:6px;justify-content:center;margin:10px 0 6px}
+#panel .levels span{width:2em;height:2em;line-height:2em;border-radius:50%;border:2px solid #ffffff55;color:#ffffffaa;font-weight:700;font-size:.95em}
+#panel .levels .done{border-color:#4caf50;color:#8fe08f}
+#panel .levels .cur{background:#ffd400;border-color:#ffd400;color:#111;transform:scale(1.18)}
 #panel h2{margin:0 0 8px;font-size:1.15em;letter-spacing:.06em;color:#ffd400}
 #panel .go{margin-top:14px;font-weight:700}
 #panel .cert{border-color:#ffd400;box-shadow:0 0 30px #ffd40055}
@@ -70,27 +80,27 @@ export class Osd {
     document.body.appendChild(this.panel);
   }
 
-  /** One window, or several side by side (an array), or none (null). */
-  showPanel(html: string | string[] | null, cls = '') {
+  /** One window, or several one above another (an array of [html, class]), or none (null). */
+  showPanel(html: string | [string, string][] | null, cls = '') {
     this.panel.style.display = html ? 'flex' : 'none';
     if (!html) return;
     const out = Array.isArray(html)
-      ? `<div class="cards">${html.map((h) => `<div class="card ${cls}">${h}</div>`).join('')}</div>`
+      ? `<div class="cards">${html.map(([h, c]) => `<div class="card ${c}">${h}</div>`).join('')}</div>`
       : `<div class="card ${cls}">${html}</div>`;
     if (this.panel.innerHTML !== out) this.panel.innerHTML = out;
   }
 
   update(d: OsdData) {
     // top left: throttle and flight time, the battery right under them; top centre: the name and the arming state;
-    // bottom left: speed
+    // bottom left: altitude over speed
     this.el.tl.textContent = `ГАЗ ${String(Math.round(d.throttle * 100)).padStart(3)}%\nПОЛІТ ${fmt(d.flightTime)}\n${d.voltage.toFixed(1)}V\n${Math.round(d.mah)}MAH`;
     this.el.tc.textContent = `DRAGONLAB\n${d.armed ? 'ARMED' : 'DISARMED'}  ${d.mode}`;
     this.el.tr.textContent = `LQ ${String(Math.round(d.lq)).padStart(3)}\nRSSI ${Math.round(d.lq * 0.9)}%`;
     this.el.ml.textContent = '';
-    this.el.mr.textContent = `${d.alt.toFixed(0).padStart(3)} М`;
-    this.el.bl.textContent = `${String(Math.round(d.speedKmh)).padStart(3)} КМ/Г`;
+    this.el.mr.textContent = '';
+    this.el.bl.textContent = `ВИС ${d.alt.toFixed(0).padStart(3)} М\n${String(Math.round(d.speedKmh)).padStart(3)} КМ/Г`;
     this.el.bc.textContent = `ЦІЛЬ ${Number.isFinite(d.targetDist) ? Math.round(d.targetDist) + ' М' : '---'}  ⏱ ${fmt(d.targetTime)}`;
-    this.el.br.textContent = `РАУНД ${d.round} ${d.roundName}\nОЧКИ ${d.score}\nРЕКОРД ${d.best}`;
+    this.el.br.textContent = `РІВЕНЬ ${d.round} ${d.roundName}\nОЧКИ ${d.score}\nРЕКОРД ${d.best}`;
     this.el.warn.textContent = d.message || d.warnings.join('\n');
     this.el.warn.classList.toggle('big', !!d.message);
     this.el.warn.style.animation = d.message ? 'none' : '';
