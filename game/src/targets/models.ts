@@ -1157,8 +1157,25 @@ function camoNetTexture() {
  * that the target sits inside a jamming zone part of the time.
  */
 function makeEwConvoy(b: Builder) {
-  const cars: { g: THREE.Group; centre: THREE.Vector3; r: number; w: number; a: number; dir: number }[] = [];
-  let zone = 35;
+  const cars: { g: THREE.Group; dome: THREE.Group; centre: THREE.Vector3; r: number; w: number; a: number; dir: number }[] = [];
+  let zone = 35, time = 0;
+  // the jamming zone shown as a translucent dome over each vehicle, with a brighter rim on the ground
+  const domeMat = new THREE.MeshBasicMaterial({ color: 0xff6a2a, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide });
+  const rimMat = new THREE.MeshBasicMaterial({ color: 0xff6a2a, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide });
+  const gridMat = new THREE.MeshBasicMaterial({ color: 0xffa060, transparent: true, opacity: 0.18, depthWrite: false, wireframe: true });
+  const domeGeo = new THREE.SphereGeometry(1, 40, 14, 0, Math.PI * 2, 0, Math.PI / 2);
+  const gridGeo = new THREE.SphereGeometry(1.002, 20, 7, 0, Math.PI * 2, 0, Math.PI / 2);
+  const rimGeo = new THREE.RingGeometry(0.985, 1, 64);
+  const makeDome = () => {
+    const d = new THREE.Group();
+    d.add(new THREE.Mesh(domeGeo, domeMat), new THREE.Mesh(gridGeo, gridMat));
+    const rim = new THREE.Mesh(rimGeo, rimMat);
+    rim.rotation.x = -Math.PI / 2;
+    rim.position.y = 0.05;
+    d.add(rim);
+    d.renderOrder = 2;
+    return d;
+  };
   const antenna = (vb: Builder) => {
     const dark = vb.mat(STEEL, 0.5), box = vb.mat(PAINT_DARK, 0.7), white = vb.mat(0xc9ccc4, 0.6);
     vb.box([1.1, 0.55, 1.4], box, [-1.2, 1.75, 0], 0.05);                         // equipment box in the back
@@ -1180,8 +1197,11 @@ function makeEwConvoy(b: Builder) {
           buildJeep(vb);
           antenna(vb);
           b.fx.add(vb.group);
-          cars.push({ g: vb.group, centre: new THREE.Vector3(), r: 0, w: 0, a: 0, dir: 1 });
+          const dome = makeDome();
+          b.fx.add(dome);
+          cars.push({ g: vb.group, dome, centre: new THREE.Vector3(), r: 0, w: 0, a: 0, dir: 1 });
         }
+        cars[i].dome.scale.setScalar(ew.zone);
         // each loop's centre sits one loop radius away from the target, so the loop passes the target itself
         const c = cars[i], ang = (i / ew.count) * Math.PI * 2 + Math.random() * 0.6;
         c.r = ew.loop * (0.85 + Math.random() * 0.3);
@@ -1193,9 +1213,12 @@ function makeEwConvoy(b: Builder) {
       convoy.update(0);
     },
     update(dt: number) {
+      time += dt;
+      domeMat.opacity = 0.11 + 0.05 * Math.sin(time * 2.5);                   // a slow pulse
       for (const c of cars) {
         c.a += c.dir * c.w * dt;
         c.g.position.set(c.centre.x + Math.cos(c.a) * c.r, 0, c.centre.z + Math.sin(c.a) * c.r);
+        c.dome.position.copy(c.g.position);
         // direction of travel is the loop tangent; local front is +X, heading h points along (cos h, -sin h)
         const tx = -Math.sin(c.a) * c.dir, tz = Math.cos(c.a) * c.dir;
         c.g.rotation.y = Math.atan2(-tz, tx);
@@ -1204,7 +1227,8 @@ function makeEwConvoy(b: Builder) {
     jamming(p: THREE.Vector3) {
       let j = 0;
       for (const c of cars) {
-        const d = Math.hypot(p.x - c.g.position.x, p.z - c.g.position.z);
+        // a dome: the same distance in every direction from the vehicle, as drawn
+        const d = Math.hypot(p.x - c.g.position.x, p.y, p.z - c.g.position.z);
         j = Math.max(j, d <= zone ? 1 : Math.max(0, 1 - (d - zone) / 25) * 0.9);
       }
       return j;
