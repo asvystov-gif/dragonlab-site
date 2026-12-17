@@ -17,14 +17,19 @@ export interface WeakSpot { name: string; box: HitBox }
 export interface UpdateCtx {
   /** Drone position in the target's local space; null while the drone is not flying. */
   drone: THREE.Vector3 | null;
+  /** The same position in world space. */
+  droneWorld: THREE.Vector3 | null;
+  /** The point the target was placed at (world space). */
+  home: THREE.Vector3;
   destroyed: boolean;
   /** Behaviour settings from the round data (0 = feature off). */
-  cfg: { fireRange: number; burstSec: number; smokeEverySec: number };
+  cfg: { fireRange: number; burstSec: number; smokeEverySec: number; arena: number; cover: number };
   /** The soldier with this muzzle fires a burst at the drone. */
   burst: (muzzle: THREE.Object3D) => void;
   /** Local point -> world point (new vector). */
   toWorld: (local: THREE.Vector3) => THREE.Vector3;
 }
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export interface Model {
   group: THREE.Group;
@@ -40,6 +45,8 @@ export interface Model {
   mats: THREE.MeshStandardMaterial[];
   /** Speed factor 0..1 set by the model (stops while soldiers lie down, slows in smoke). */
   motion: { factor: number };
+  /** Once after the target has been placed (home is known). */
+  init?: (ctx: UpdateCtx) => void;
   /** Per physics step: behaviour, firing, hit boxes that move with the figures. */
   update?: (dt: number, ctx: UpdateCtx) => void;
   /** Per rendered frame: animation of the world-space effects. */
@@ -48,7 +55,7 @@ export interface Model {
 
 interface Parts {
   boxes: HitBox[]; cages?: HitBox[]; weak?: WeakSpot[]; motion?: { factor: number };
-  update?: Model['update']; fxUpdate?: Model['fxUpdate'];
+  init?: Model['init']; update?: Model['update']; fxUpdate?: Model['fxUpdate'];
 }
 const hb = (half: V3, centre: V3): HitBox => ({ half: vec(half), centre: vec(centre) });
 
@@ -301,22 +308,22 @@ class Builder {
    * goggles, knee pads, boots. `pose(phase, lie)`: running (phase) and lying prone behind the rifle (lie 0..1).
    * The group faces +X; rotate it about y to face another way.
    */
-  runner() {
+  runner(parent: THREE.Object3D = this.group) {
     const uniform = this.camoMat(), helmetM = this.camoMat(), vest = this.mat(0x3b4230, 0.9), dark = this.mat(0x1d1e1b, 0.9),
       face = this.mat(0x3a392f, 0.95), pack = this.mat(0x353b29, 0.95), glasses = this.mat(0x15171a, 0.25), skin = this.mat(0xb48a6a, 0.8);
     const g = new THREE.Group();
-    this.group.add(g);
+    parent.add(g);
     this.crew.push(g);
-    const mesh = (geo: THREE.BufferGeometry, m: THREE.Material, parent: THREE.Object3D, x: number, y: number, z: number) => {
+    const mesh = (geo: THREE.BufferGeometry, m: THREE.Material, at: THREE.Object3D, x: number, y: number, z: number) => {
       const o = new THREE.Mesh(geo, m);
       o.position.set(x, y, z);
-      parent.add(o);
+      at.add(o);
       return o;
     };
-    const pivot = (parent: THREE.Object3D, x: number, y: number, z: number) => {
+    const pivot = (at: THREE.Object3D, x: number, y: number, z: number) => {
       const o = new THREE.Group();
       o.position.set(x, y, z);
-      parent.add(o);
+      at.add(o);
       return o;
     };
     const body = pivot(g, 0, 0.95, 0);
@@ -396,11 +403,41 @@ class Builder {
     return { group: g, pose, muzzle: rifle.muzzle, flash: rifle.flash };
   }
 
+  /** A pintle machine gun on a pivot at `pos`, forward = +X; aim it by turning the pivot (order YZX: yaw, then pitch). */
+  mg(pos: V3) {
+    const metal = this.mat(0x23262a, 0.5), poly = this.mat(0x1c1d1b, 0.7), shield = this.mat(PAINT_DARK, 0.8);
+    this.cyl(0.04, 0.3, metal, [pos[0], pos[1] - 0.15, pos[2]]);                      // post
+    const pivot = new THREE.Group();
+    pivot.position.set(pos[0], pos[1], pos[2]);
+    pivot.rotation.order = 'YZX';
+    this.group.add(pivot);
+    const add = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, rz = 0) => {
+      const o = new THREE.Mesh(geo, m);
+      o.position.set(x, y, z);
+      o.rotation.z = rz;
+      pivot.add(o);
+    };
+    add(new RoundedBoxGeometry(0.5, 0.1, 0.09, 2, 0.02), metal, 0.1, 0, 0);                      // receiver
+    add(new THREE.CylinderGeometry(0.016, 0.016, 0.75, 8), metal, 0.62, 0.005, 0, Math.PI / 2);   // barrel
+    add(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 8), metal, 0.45, 0.005, 0, Math.PI / 2);      // barrel jacket
+    add(new RoundedBoxGeometry(0.22, 0.16, 0.1, 2, 0.02), poly, 0.08, -0.13, 0.07);              // ammunition box
+    add(new RoundedBoxGeometry(0.04, 0.3, 0.42, 2, 0.01), shield, 0.3, 0.02, 0);                 // gun shield
+    const muzzle = new THREE.Object3D();
+    muzzle.position.set(1.02, 0.005, 0);
+    pivot.add(muzzle);
+    const flash = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffc060 }));
+    flash.position.set(1.08, 0.005, 0);
+    flash.scale.set(1.8, 1, 1);
+    flash.visible = false;
+    pivot.add(flash);
+    return { pivot, muzzle, flash };
+  }
+
   finish(p: Parts): Model {
     return {
       group: this.group, fx: this.fx, crew: this.crew, mats: this.mats,
       boxes: p.boxes, cages: p.cages ?? [], weak: p.weak ?? [], motion: p.motion ?? { factor: 1 },
-      update: p.update, fxUpdate: p.fxUpdate,
+      init: p.init, update: p.update, fxUpdate: p.fxUpdate,
     };
   }
 
@@ -465,6 +502,149 @@ class Builder {
 
     this.crewMode = was;
   }
+}
+
+// ------------------------------------------------------------------------------------ riflemen and gunners
+
+type RunnerRig = ReturnType<Builder['runner']>;
+
+interface RiflemanEnv {
+  drone: THREE.Vector3 | null;          // in the soldier's own frame
+  range: number; burstSec: number;
+  centre: THREE.Vector3; arena: number; // the area the soldier roams in
+  spreadOut: boolean;                   // run straight away from the centre (the first seconds)
+  burst: (muzzle: THREE.Object3D) => void;
+}
+
+/**
+ * One soldier with his own mind: runs about chaotically inside the arena, drops prone when the drone is near,
+ * turns to it and fires bursts, then gets up and runs on.
+ */
+class Rifleman {
+  readonly r: RunnerRig;
+  readonly pos = new THREE.Vector3();
+  state: 'run' | 'down' | 'cover' | 'up' = 'run';
+  lie = 0;
+  private heading = Math.random() * Math.PI * 2;
+  private want = this.heading;
+  private turnT = Math.random() * 2;
+  private stateT = 0;
+  private runMin = 3 + Math.random() * 4;
+  private coverT = 0;
+  private fireT = 0.6 + Math.random() * 1.4;
+  private flashT = 0;
+  private phase = Math.random() * 6;
+  private yaw = this.heading;
+  private speed = 4 + Math.random() * 1.8;
+
+  constructor(b: Builder, parent: THREE.Object3D, pos: THREE.Vector3) {
+    this.r = b.runner(parent);
+    this.place(pos);
+  }
+
+  place(pos: THREE.Vector3) {
+    this.pos.copy(pos);
+    this.r.group.position.set(pos.x, 0, pos.z);
+  }
+
+  update(dt: number, e: RiflemanEnv) {
+    const d = e.drone;
+    const threatened = !!d && e.range > 0 && Math.hypot(d.x - this.pos.x, d.z - this.pos.z) < e.range;
+    switch (this.state) {
+      case 'run':
+        this.stateT += dt;
+        if (threatened && this.stateT > this.runMin) this.state = 'down';
+        break;
+      case 'down':
+        this.lie = Math.min(1, this.lie + dt / 0.5);
+        if (this.lie >= 1) { this.state = 'cover'; this.coverT = 3 + Math.random() * 3; }
+        break;
+      case 'cover':
+        this.coverT -= dt;
+        if (this.coverT <= 0 || !threatened) this.state = 'up';
+        break;
+      case 'up':
+        this.lie = Math.max(0, this.lie - dt / 0.5);
+        if (this.lie <= 0) { this.state = 'run'; this.stateT = 0; this.runMin = 2.5 + Math.random() * 3.5; }
+        break;
+    }
+    if (this.state === 'run') {
+      this.turnT -= dt;
+      const ox = this.pos.x - e.centre.x, oz = this.pos.z - e.centre.z, dist = Math.hypot(ox, oz);
+      if (e.spreadOut && dist > 0.01) this.want = Math.atan2(-oz, ox);                 // straight away from the centre
+      else if (dist > e.arena) this.want = Math.atan2(oz, -ox);                          // too far: back towards it
+      else if (this.turnT <= 0) { this.want = this.heading + (Math.random() - 0.5) * 3.6; this.turnT = 1 + Math.random() * 1.8; }
+      const maxTurn = 3 * dt;
+      this.heading = wrap(this.heading + Math.max(-maxTurn, Math.min(maxTurn, wrap(this.want - this.heading))));
+      const v = this.speed * (0.85 + 0.15 * Math.sin(this.phase * 0.7));
+      this.pos.x += Math.cos(this.heading) * v * dt;
+      this.pos.z -= Math.sin(this.heading) * v * dt;
+    }
+    const wantYaw = d && this.lie > 0.2 ? Math.atan2(-(d.z - this.pos.z), d.x - this.pos.x) : this.heading;
+    this.yaw += wrap(wantYaw - this.yaw) * Math.min(1, dt * 8);
+    this.phase += dt * 2 * Math.PI * 2.4 * (1 - this.lie);
+    this.r.group.position.set(this.pos.x, 0, this.pos.z);
+    this.r.group.rotation.y = this.yaw;
+    this.r.pose(this.phase, this.lie);
+    if (this.state === 'cover' && this.lie >= 1 && d) {
+      this.fireT -= dt;
+      if (this.fireT <= 0) {
+        e.burst(this.r.muzzle);
+        this.flashT = 0.26;
+        this.fireT = e.burstSec * (0.7 + 0.6 * Math.random());
+      }
+    }
+    this.flashT = Math.max(0, this.flashT - dt);
+    this.r.flash.visible = this.flashT > 0 && Math.floor(this.flashT * 14) % 2 === 0;
+  }
+}
+
+/** A machine gun on a vehicle: turns to the drone and fires bursts while the drone is in range. */
+function makeGunner(b: Builder, pos: V3) {
+  const gun = b.mg(pos);
+  let yaw = 0, pitch = 0, fireT = 1 + Math.random(), flashT = 0;
+  return (dt: number, ctx: UpdateCtx) => {
+    const d = ctx.destroyed ? null : ctx.drone;
+    const inRange = !!d && ctx.cfg.fireRange > 0 && Math.hypot(d.x - pos[0], d.z - pos[2]) < ctx.cfg.fireRange;
+    let wantYaw = 0, wantPitch = 0.1;
+    if (d && inRange) {
+      wantYaw = Math.atan2(-(d.z - pos[2]), d.x - pos[0]);
+      wantPitch = Math.min(1.2, Math.atan2(d.y - pos[1], Math.hypot(d.x - pos[0], d.z - pos[2])));
+    }
+    const k = Math.min(1, dt * 5);
+    yaw += wrap(wantYaw - yaw) * k;
+    pitch += (wantPitch - pitch) * k;
+    gun.pivot.rotation.set(0, yaw, pitch);
+    if (inRange) {
+      fireT -= dt;
+      if (fireT <= 0) {
+        ctx.burst(gun.muzzle);
+        flashT = 0.22;
+        fireT = ctx.cfg.burstSec * (0.55 + 0.5 * Math.random());
+      }
+    }
+    flashT = Math.max(0, flashT - dt);
+    gun.flash.visible = flashT > 0 && Math.floor(flashT * 16) % 2 === 0;
+  };
+}
+
+/** Covering riflemen of a vehicle: they roam the area around the place where the target started (world space). */
+function makeCover(b: Builder, count: number) {
+  const men = Array.from({ length: count }, () => new Rifleman(b, b.fx, new THREE.Vector3()));
+  let t = 0;
+  return {
+    init: (ctx: UpdateCtx) => {
+      men.forEach((m) => m.place(ctx.home.clone().add(new THREE.Vector3((Math.random() - 0.5) * 16, 0, (Math.random() - 0.5) * 16))));
+    },
+    update: (dt: number, ctx: UpdateCtx) => {
+      t += dt;
+      const drone = ctx.destroyed ? null : ctx.droneWorld;
+      men.forEach((m) => m.update(dt, {
+        drone, range: ctx.cfg.fireRange, burstSec: ctx.cfg.burstSec, centre: ctx.home,
+        arena: Math.min(ctx.cfg.arena || 40, 45), spreadOut: t < 3, burst: ctx.burst,
+      }));
+    },
+  };
 }
 
 // ------------------------------------------------------------------------------------ jeep (round 1)
@@ -630,69 +810,25 @@ function buildMotorbike(b: Builder): HitBox {
 // ------------------------------------------------------------------------------------ assault group (round 4)
 
 /**
- * Four riflemen. They run across the field and spread out; when the drone comes within range they drop prone
- * (a small target), turn to the drone and fire bursts, then get up and run on.
+ * Four riflemen. Each runs on his own, chaotically, over a wide field; when the drone comes within range each
+ * drops prone on his own (a small target), turns to the drone and fires bursts, then gets up and runs on.
  */
 function buildInfantry(b: Builder): Parts {
   const base: [number, number][] = [[0, 0], [-1.3, -1.5], [-1.3, 1.5], [-2.6, 0.2]];
-  const motion = { factor: 1 };
-  const units = base.map((o, i) => ({
-    r: b.runner(), o, phase: i * 1.7, yaw: 0, fireT: 0.6 + Math.random() * 1.4, flashT: 0, pos: new THREE.Vector3(),
-  }));
+  const men = base.map((o) => new Rifleman(b, b.group, new THREE.Vector3(o[0], 0, o[1])));
   const boxes = base.map((o) => hb([0.55, 1.0, 0.55], [o[0], 1.0, o[1]]));
-  let state: 'run' | 'down' | 'cover' | 'up' = 'run';
-  let lie = 0, runT = 0, coverT = 0, spreadT = 0, runPhase = 0;
-
+  const centre = new THREE.Vector3();
+  let t = 0;
   const update = (dt: number, ctx: UpdateCtx) => {
-    const dr = ctx.destroyed ? null : ctx.drone;
-    const threatened = !!dr && ctx.cfg.fireRange > 0 && Math.hypot(dr.x, dr.z) < ctx.cfg.fireRange;
-    switch (state) {
-      case 'run':
-        runT += dt;
-        if (threatened && runT > 4 + Math.random() * 0.01) state = 'down';
-        break;
-      case 'down':
-        lie = Math.min(1, lie + dt / 0.5);
-        if (lie >= 1) { state = 'cover'; coverT = 3.5 + Math.random() * 2.5; }
-        break;
-      case 'cover':
-        coverT -= dt;
-        if (coverT <= 0 || !threatened) state = 'up';
-        break;
-      case 'up':
-        lie = Math.max(0, lie - dt / 0.5);
-        if (lie <= 0) { state = 'run'; runT = 0; }
-        break;
-    }
-    motion.factor = state === 'run' ? 1 : state === 'down' ? Math.max(0, 1 - lie * 2) : 0;
-    spreadT += dt * motion.factor;
-    runPhase += dt * 2 * Math.PI * 2.4 * (1 - lie);
-    const spread = 1 + 2.5 * Math.min(1, spreadT / 5);       // the group runs apart over the first seconds
-    units.forEach((u, i) => {
-      u.pos.set(u.o[0] * spread, 0, u.o[1] * spread);
-      const want = dr && lie > 0.2 ? Math.atan2(-(dr.z - u.pos.z), dr.x - u.pos.x) : 0;
-      const d = Math.atan2(Math.sin(want - u.yaw), Math.cos(want - u.yaw));
-      u.yaw += d * Math.min(1, dt * 6);
-      u.r.group.position.copy(u.pos);
-      u.r.group.rotation.y = u.yaw;
-      u.r.pose(u.phase + runPhase, lie);
-      boxes[i].half.set(0.55 + 0.3 * lie, 1.0 - 0.7 * lie, 0.55 + 0.3 * lie);
-      boxes[i].centre.set(u.pos.x, 1.0 - 0.7 * lie, u.pos.z);
-      if (state === 'cover' && lie >= 1 && dr) {
-        u.fireT -= dt;
-        if (u.fireT <= 0) {
-          ctx.burst(u.r.muzzle);
-          u.flashT = 0.26;
-          u.fireT = ctx.cfg.burstSec * (0.7 + 0.6 * Math.random());
-        }
-      }
-      u.flashT = Math.max(0, u.flashT - dt);
-      u.r.flash.visible = u.flashT > 0 && Math.floor(u.flashT * 14) % 2 === 0;
+    t += dt;
+    const drone = ctx.destroyed ? null : ctx.drone;
+    men.forEach((m, i) => {
+      m.update(dt, { drone, range: ctx.cfg.fireRange, burstSec: ctx.cfg.burstSec, centre, arena: ctx.cfg.arena || 45, spreadOut: t < 4, burst: ctx.burst });
+      boxes[i].half.set(0.55 + 0.3 * m.lie, 1.0 - 0.7 * m.lie, 0.55 + 0.3 * m.lie);
+      boxes[i].centre.set(m.pos.x, 1.0 - 0.7 * m.lie, m.pos.z);
     });
   };
-  const ctx0: UpdateCtx = { drone: null, destroyed: false, cfg: { fireRange: 0, burstSec: 1, smokeEverySec: 0 }, burst: () => {}, toWorld: (v) => v.clone() };
-  update(0, ctx0);
-  return { boxes, motion, update };
+  return { boxes, update };
 }
 
 // ------------------------------------------------------------------------------------ IFV (round 5)
@@ -731,7 +867,12 @@ function buildIfv(b: Builder): Parts {
   b.roofMark(1.2, -1.2, 2.06);
   b.sideMarks(0.5, -0.6, 1.05, 1.625);
   b.sideMarks(0.5, 0.5, 2.27, 0.955);
+
+  const gunner = makeGunner(b, [-0.45, 2.1, 0.85]);                      // pintle machine gun on the roof
+  const cover = makeCover(b, 3);                                          // dismounted riflemen around
   return {
+    init: cover.init,
+    update: (dt: number, ctx: UpdateCtx) => { gunner(dt, ctx); cover.update(dt, ctx); },
     boxes: [
       hb([3.3, 0.7, 1.3], [0, 1.35, 0]),                              // hull
       hb([3.2, 0.55, 0.25], [0, 0.62, 1.4]), hb([3.2, 0.55, 0.25], [0, 0.62, -1.4]),   // tracks and skirts
@@ -791,7 +932,10 @@ function buildTank(b: Builder): Parts {
   b.sideMarks(0.9, -0.2, 2.0, 1.305);
   b.sideMarks(0.5, -0.4, 1.25, 1.99);
 
-  // smoke screen: now and then the tank fires its dischargers and sits in the cloud for a few seconds
+  const gunner = makeGunner(b, [-0.95, 2.5, 0]);                          // commander's machine gun
+  const cover = makeCover(b, 3);                                          // covering riflemen around
+
+  // smoke screen: now and then the tank fires its dischargers and sits in a thick cloud for a few seconds
   const motion = { factor: 1 };
   const puffs: { mesh: THREE.Sprite; vel: THREE.Vector3; age: number; life: number }[] = [];
   const pending: { delay: number; pos: THREE.Vector3; vel: THREE.Vector3 }[] = [];
@@ -811,16 +955,18 @@ function buildTank(b: Builder): Parts {
   const launch = (ctx: UpdateCtx) => {
     slowT = 6;
     const origin = ctx.toWorld(new THREE.Vector3(0, 0, 0));
-    for (let i = 0; i < 20; i++) {
-      const local = new THREE.Vector3(dischargers[i % 2][0] + (Math.random() - 0.5) * 5, 1.2 + Math.random() * 2.2, (Math.random() - 0.5) * 7);
+    for (let i = 0; i < 60; i++) {
+      const local = new THREE.Vector3(dischargers[i % 2][0] + (Math.random() - 0.5) * 9, 1.0 + Math.random() * 3.2, (Math.random() - 0.5) * 12);
       const pos = ctx.toWorld(local);
       const vel = pos.clone().sub(origin).setY(0);
       if (vel.lengthSq() < 1e-4) vel.set(1, 0, 0);
-      vel.normalize().multiplyScalar(2 + Math.random() * 4).setY(0.4);
-      pending.push({ delay: i * 0.06, pos, vel });
+      vel.normalize().multiplyScalar(2 + Math.random() * 6).setY(0.5);
+      pending.push({ delay: i * 0.04, pos, vel });
     }
   };
   const update = (dt: number, ctx: UpdateCtx) => {
+    gunner(dt, ctx);
+    cover.update(dt, ctx);
     if (ctx.destroyed) { motion.factor = 1; return; }
     if (ctx.drone && ctx.cfg.smokeEverySec > 0 && Math.hypot(ctx.drone.x, ctx.drone.z) < 170) {
       timer -= dt;
@@ -836,9 +982,9 @@ function buildTank(b: Builder): Parts {
       const mat = new THREE.SpriteMaterial({ map: puffTex, color: 0xd6d6cf, transparent: true, opacity: 0, depthWrite: false });
       const mesh = new THREE.Sprite(mat);
       mesh.position.copy(q.pos);
-      mesh.scale.setScalar(1.6);
+      mesh.scale.setScalar(2.5);
       b.fx.add(mesh);
-      puffs.push({ mesh, vel: q.vel, age: 0, life: 10 + Math.random() * 3 });
+      puffs.push({ mesh, vel: q.vel, age: 0, life: 12 + Math.random() * 4 });
     }
   };
   const fxUpdate = (dt: number) => {
@@ -854,8 +1000,8 @@ function buildTank(b: Builder): Parts {
       p.vel.multiplyScalar(Math.exp(-1.3 * dt));
       p.mesh.position.addScaledVector(p.vel, dt);
       p.mesh.position.y += 0.25 * dt;
-      p.mesh.scale.setScalar(1.6 + 7 * (1 - Math.exp(-p.age * 0.5)));
-      (p.mesh.material as THREE.SpriteMaterial).opacity = 0.5 * Math.min(1, p.age / 0.5) * (1 - (p.age / p.life) ** 2);
+      p.mesh.scale.setScalar(2.5 + 11 * (1 - Math.exp(-p.age * 0.45)));
+      (p.mesh.material as THREE.SpriteMaterial).opacity = 0.8 * Math.min(1, p.age / 0.5) * (1 - (p.age / p.life) ** 2);
     }
   };
 
@@ -876,7 +1022,7 @@ function buildTank(b: Builder): Parts {
       { name: 'моторний відсік', box: hb([0.5, 0.6, 1.4], [-3.45, 1.4, 0]) },
       { name: 'стик башти', box: hb([1.9, 0.2, 1.65], [-0.2, 1.92, 0]) },
     ],
-    motion, update, fxUpdate,
+    motion, init: cover.init, update, fxUpdate,
   };
 }
 

@@ -51,6 +51,7 @@ export class Target {
   private cages: HitBox[];
   private weak: WeakSpot[];
   private motion: Model['motion'];
+  private modelInit?: Model['init'];
   private modelUpdate?: Model['update'];
   private modelFxUpdate?: Model['fxUpdate'];
   private mats: THREE.MeshStandardMaterial[];
@@ -70,20 +71,23 @@ export class Target {
     this.boxes = [...model.boxes, ...model.cages];
     this.weak = model.weak;
     this.motion = model.motion;
+    this.modelInit = model.init;
     this.modelUpdate = model.update;
     this.modelFxUpdate = model.fxUpdate;
     this.crew = model.crew;
     this.mats = model.mats;
     this.ctx = {
-      drone: null, destroyed: false,
-      cfg: { fireRange: def.fire?.range ?? 0, burstSec: def.fire?.burstSec ?? 1.6, smokeEverySec: def.smokeEverySec ?? 0 },
+      drone: null, droneWorld: null, home: this.home, destroyed: false,
+      cfg: { fireRange: def.fire?.range ?? 0, burstSec: def.fire?.burstSec ?? 1.6, smokeEverySec: def.smokeEverySec ?? 0, arena: def.arena ?? 45, cover: 0 },
       burst: (muzzle) => {
         muzzle.updateWorldMatrix(true, false);
         this.onBurst?.(muzzle.getWorldPosition(new THREE.Vector3()));
       },
       toWorld: (local) => this.group.localToWorld(local.clone()),
     };
-    if (def.behaviour === 'wander') {
+    if (def.id === 'infantry') {
+      this.clearRadius = (def.arena ?? 45) + 8;                                // the riflemen roam the whole arena
+    } else if (def.behaviour === 'wander') {
       // keep the arena free of trees, including the room needed to turn round at its edge
       const turnRadius = (def.speed ?? 0) / (def.turnRate ?? TURN_RATE);
       this.clearRadius = (def.arena ?? 45) + 1.3 * turnRadius + 8;
@@ -103,6 +107,7 @@ export class Target {
     this.turnTimer = 1;
     this.group.rotation.y = this.heading;
     this.group.updateMatrixWorld();
+    this.modelInit?.(this.ctx);
   }
 
   /**
@@ -111,6 +116,7 @@ export class Target {
    */
   update(dt: number, dronePos: THREE.Vector3 | null = null) {
     this.ctx.destroyed = this.destroyed;
+    this.ctx.droneWorld = dronePos && !this.destroyed ? dronePos : null;
     this.ctx.drone = dronePos && !this.destroyed ? this.group.worldToLocal(dronePos.clone()) : null;
     this.modelUpdate?.(dt, this.ctx);
     const behaviour = this.def.behaviour ?? 'static';
