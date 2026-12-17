@@ -75,7 +75,7 @@ export class TouchControls {
   private armBtn: HTMLButtonElement;
   private muteBtn: HTMLButtonElement;
 
-  /** `onButton` gets the same codes as the keyboard: Space, KeyM, KeyR, BracketLeft, BracketRight, Pause. */
+  /** `onButton` gets the same codes as the keyboard: Space, KeyM, KeyR, KeyN, Pause. */
   constructor(onButton: (code: string) => void) {
     const style = document.createElement('style');
     style.textContent = css;
@@ -103,8 +103,6 @@ export class TouchControls {
     this.armBtn = add('ARM', 'Space', 'arm');
     add('РЕЖИМ', 'KeyM');
     add('⟲', 'KeyR');
-    add('◀', 'BracketLeft');
-    add('▶', 'BracketRight');
     this.muteBtn = add('🔊', 'KeyN');
     add('❚❚', 'Pause');
     this.root.appendChild(btns);

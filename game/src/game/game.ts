@@ -21,6 +21,8 @@ const MIN_HIT_SPEED = 5;        // m/s: slower contact does not count as a strik
 const BEST_KEY = 'dragonlab-fpv-best-v2';
 
 const ROUNDS = targetsData.rounds as TargetDef[];
+/** A passed round moves on to the next this long after its result is shown. */
+const ADVANCE_MS = 6000;
 
 /** Best score is kept per round. */
 /** Rounds were renumbered (infantry and motorbike swapped): records are kept per target, read from the old key once. */
@@ -68,6 +70,8 @@ export class Game {
   private score = 0;
   private best = bestFor(ROUNDS[roundFromUrl() - 1]);
   private message = '';
+  /** Style of the result window ('cert' for the certificate). */
+  private resultCls = '';
   /** A short notice (sound on/off) shown for messageT seconds. */
   private note = '';
   private messageT = 0;
@@ -105,7 +109,9 @@ export class Game {
     }
     this.osd.panel.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).closest('a')) return;
+      if (this.state === 'hit' && performance.now() >= this.resultAt) { this.advance(); return; }   // on to the next round
       if (this.touch) { this.startTouchGame(); return; }
+      if (this.state === 'crashed' && performance.now() >= this.resultAt) { this.reset(); this.renderer.domElement.requestPointerLock(); return; }
       if (!this.input.locked && this.state !== 'hit' && this.state !== 'crashed') this.renderer.domElement.requestPointerLock();
     });
     window.addEventListener('resize', () => this.resize());
@@ -129,6 +135,13 @@ export class Game {
     this.touch.show(true);
   }
 
+  /** After a successful round: on to the next one (its mission briefing is shown); after the last, the certificate stays. */
+  private advance() {
+    if (this.def.round >= ROUNDS.length) { this.setRound(1); }
+    else this.setRound(this.def.round + 1);
+    if (this.touch) { this.input.stopTouch(); this.touch.show(false); }
+  }
+
   private onTouchButton(code: string) {
     if (code === 'Pause') { this.input.stopTouch(); this.touch?.show(false); return; }
     this.onKey(code);
@@ -143,7 +156,7 @@ export class Game {
 
   private reset() {
     this.state = 'ready'; this.flightTime = 0; this.targetTime = 0; this.airborne = false;
-    this.message = ''; this.resultHtml = '';
+    this.message = ''; this.resultHtml = ''; this.resultCls = '';
     if (this.target) this.scene.remove(this.target.group, this.target.fx);
     this.tracers.forEach((t) => this.scene.remove(t.mesh));
     this.tracers = [];
@@ -400,8 +413,8 @@ export class Game {
   /** What to do after a round: keys on a computer, a tap on a phone. */
   private againHint() {
     return this.touch
-      ? '<p><b>Торкніться — спробувати ще раз</b> · інший раунд — кнопками ◀ ▶ у грі</p>'
-      : '<p><kbd>R</kbd> — спробувати ще раз · <kbd>1</kbd>–<kbd>8</kbd> або <kbd>[</kbd> <kbd>]</kbd> — інший раунд</p>';
+      ? '<p class="go">Торкніться — спробувати ще раз</p>'
+      : '<p class="go">Клацніть або <kbd>R</kbd> — спробувати ще раз</p>';
   }
 
   private finishCrash(reason: string) {
@@ -440,9 +453,21 @@ export class Game {
         <tr><td>Бонус за час</td><td>+${timeBonus}</td></tr>
         <tr><td>Бонус за батарею</td><td>+${batBonus}</td></tr>
         <tr><td><b>Разом</b></td><td><b>${this.score}</b>${isBest ? ' — новий рекорд!' : ''}</td></tr>
-      </table>
-      ${this.againHint()}
-      <p>Подобається? <a href="../#support">Підтримайте справжні дрони DragonLab</a></p>`;
+      </table>`;
+    if (def.round >= ROUNDS.length) {
+      // the last test passed: the certificate
+      const total = ROUNDS.reduce((sum, r) => sum + bestFor(r), 0);
+      this.resultCls = 'cert';
+      this.resultHtml = `<h1>ВІТАЄМО!</h1>
+        <p>Ви успішно склали всі ${ROUNDS.length} випробувань і отримуєте<br><b>сертифікацію віртуального пілота DragonLab</b>.</p>
+        <p>Сума ваших рекордів у всіх раундах: <b>${total}</b></p>
+        ${this.resultHtml.replace('<h1>ЦІЛЬ УРАЖЕНО</h1>', '<h2>ОСТАННЄ ВИПРОБУВАННЯ</h2>')}
+        <p>Подобається? <a href="../#support">Підтримайте справжні дрони DragonLab</a></p>
+        <p class="go">${this.touch ? 'Торкніться' : 'Клацніть'} — пройти випробування знову</p>`;
+    } else {
+      this.resultHtml += `<p class="go">Наступний раунд через {{N}} с · ${this.touch ? 'торкніться' : 'клацніть'}, щоб перейти зараз</p>
+        <p>Подобається? <a href="../#support">Підтримайте справжні дрони DragonLab</a></p>`;
+    }
   }
 
   private spawnExplosion(at: THREE.Vector3) {
@@ -509,41 +534,53 @@ export class Game {
       this.touch.show(this.input.locked && this.state !== 'hit' && this.state !== 'crashed');
     }
     if ((this.state === 'hit' || this.state === 'crashed')) {
-      if (performance.now() >= this.resultAt) {
+      const now = performance.now();
+      if (now >= this.resultAt) {
         if (document.pointerLockElement) document.exitPointerLock();
-        this.osd.showPanel(this.resultHtml);
+        if (this.touch) { this.input.stopTouch(); this.touch.show(false); }
+        // a passed round moves on by itself after a few seconds (not after the last one: the certificate stays)
+        const left = Math.ceil((this.resultAt + ADVANCE_MS - now) / 1000);
+        if (this.state === 'hit' && this.def.round < ROUNDS.length && left <= 0) { this.advance(); return; }
+        this.osd.showPanel(this.resultHtml.replace('{{N}}', String(left)), this.resultCls);
       } else this.osd.showPanel(null);
-    } else if (!this.input.locked && this.touch) {
-      this.osd.showPanel(`<h1>DRAGONLAB FPV</h1>
-        <p>Уразьте ціль, позначену літерою <b>Z</b>. Чим швидше й чистіше — тим більше очок.</p>
-        <p>Раунд ${this.def.round}: <b>${this.def.name}</b>${this.def.hint ? ' — ' + this.def.hint : ''}</p>
-        <table>
-          <tr><td>Лівий палець</td><td>вгору / вниз — висота, вліво / вправо — поворот</td></tr>
-          <tr><td>Правий палець</td><td>нахил дрона (крен і тангаж); відпустіть — дрон вирівняється</td></tr>
-          <tr><td>ARM</td><td>старт; повторно — дизарм</td></tr>
-          <tr><td>🔊</td><td>звук увімкнути / вимкнути</td></tr>
-          <tr><td>РЕЖИМ</td><td>стабілізація / акро</td></tr>
-          <tr><td>⟲ · ◀ ▶ · ❚❚</td><td>заново · інший раунд · пауза</td></tr>
-        </table>
-        <p>Тримайте телефон горизонтально.</p>
-        <p><b>Торкніться, щоб почати</b></p>`);
     } else if (!this.input.locked) {
-      this.osd.showPanel(`<h1>DRAGONLAB FPV</h1>
-        <p>Уразьте ціль, позначену літерою <b>Z</b>. Чим швидше й чистіше — тим більше очок.</p>
-        <p>Раунд ${this.def.round}: <b>${this.def.name}</b>${this.def.hint ? ' — ' + this.def.hint : ''}</p>
-        <table>
-          <tr><td>Миша</td><td>нахил дрона (крен і тангаж); у стабілізації нахил тримається</td></tr>
-          <tr><td><kbd>Q</kbd></td><td>вирівняти дрон (стабілізація)</td></tr>
-          <tr><td><kbd>W</kbd> / <kbd>S</kbd></td><td>вгору / вниз (газ в акро)</td></tr>
-          <tr><td><kbd>A</kbd> / <kbd>D</kbd></td><td>поворот вліво / вправо</td></tr>
-          <tr><td><kbd>Пробіл</kbd></td><td>арм (старт); повторно — дизарм</td></tr>
-          <tr><td><kbd>M</kbd></td><td>режим: стабілізація / акро</td></tr>
-          <tr><td><kbd>R</kbd></td><td>почати раунд заново</td></tr>
-          <tr><td><kbd>N</kbd></td><td>звук увімкнути / вимкнути</td></tr>
-          <tr><td><kbd>1</kbd>–<kbd>8</kbd>, <kbd>[</kbd> <kbd>]</kbd></td><td>перейти до іншого раунду</td></tr>
-          <tr><td><kbd>Esc</kbd></td><td>пауза</td></tr>
-        </table>
-        <p><b>Клацніть, щоб почати</b></p>`);
+      this.osd.showPanel([this.missionCard(), this.controlsCard()]);
     } else this.osd.showPanel(null);
+  }
+
+  /** The mission briefing for the current round. */
+  private missionCard() {
+    return `<h1>DRAGONLAB FPV</h1>
+      <h2>ЗАВДАННЯ МІСІЇ · РАУНД ${this.def.round} З ${ROUNDS.length}</h2>
+      <p>Ціль: <b>${this.def.name}</b>, позначена літерою <b>Z</b>.</p>
+      ${this.def.hint ? `<p>${this.def.hint[0].toUpperCase() + this.def.hint.slice(1)}.</p>` : ''}
+      <p>Чим швидше й точніше — тим більше очок. Рекорд раунду: <b>${this.best}</b></p>
+      <p class="go">${this.touch ? 'Торкніться, щоб почати' : 'Клацніть, щоб почати'}</p>`;
+  }
+
+  /** A reminder of the controls (touch or keyboard and mouse). */
+  private controlsCard() {
+    const rows = this.touch ? [
+      ['Лівий палець', 'вгору / вниз — висота, вліво / вправо — поворот'],
+      ['Правий палець', 'нахил дрона (крен і тангаж); відпустіть — дрон вирівняється'],
+      ['ARM', 'старт; повторно — дизарм'],
+      ['РЕЖИМ', 'стабілізація / акро'],
+      ['⟲', 'почати раунд заново'],
+      ['🔊', 'звук увімкнути / вимкнути'],
+      ['❚❚', 'пауза'],
+    ] : [
+      ['Миша', 'нахил дрона (крен і тангаж); у стабілізації нахил тримається'],
+      ['<kbd>Q</kbd>', 'вирівняти дрон (стабілізація)'],
+      ['<kbd>W</kbd> / <kbd>S</kbd>', 'вгору / вниз (газ в акро)'],
+      ['<kbd>A</kbd> / <kbd>D</kbd>', 'поворот вліво / вправо'],
+      ['<kbd>Пробіл</kbd>', 'арм (старт); повторно — дизарм'],
+      ['<kbd>M</kbd>', 'режим: стабілізація / акро'],
+      ['<kbd>R</kbd>', 'почати раунд заново'],
+      ['<kbd>N</kbd>', 'звук увімкнути / вимкнути'],
+      ['<kbd>Esc</kbd>', 'пауза'],
+    ];
+    return `<h2>КЕРУВАННЯ</h2>
+      <table>${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>
+      ${this.touch ? '<p>Тримайте телефон горизонтально.</p>' : ''}`;
   }
 }

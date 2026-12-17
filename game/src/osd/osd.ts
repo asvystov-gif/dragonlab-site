@@ -19,6 +19,11 @@ const css = `
 #panel{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);color:#fff;
   font:500 clamp(14px,2.2vmin,20px)/1.5 system-ui,sans-serif;text-align:center;z-index:10;cursor:pointer}
 #panel .card{background:rgba(12,14,12,.92);border:1px solid #ffffff44;border-radius:10px;padding:28px 40px;max-width:min(560px,92vw)}
+#panel .cards{display:flex;gap:18px;align-items:stretch;justify-content:center;flex-wrap:wrap;max-width:96vw;max-height:96vh;overflow:auto}
+#panel .cards .card{padding:22px 28px;max-width:min(470px,94vw);flex:1 1 300px}
+#panel h2{margin:0 0 8px;font-size:1.15em;letter-spacing:.06em;color:#ffd400}
+#panel .go{margin-top:14px;font-weight:700}
+#panel .cert{border-color:#ffd400;box-shadow:0 0 30px #ffd40055}
 #panel h1{margin:0 0 6px;font-size:1.7em;letter-spacing:.05em}
 #panel kbd{background:#333;border:1px solid #666;border-radius:4px;padding:1px 6px;font:inherit;font-size:.9em}
 #panel table{margin:10px auto;text-align:left;border-collapse:collapse}#panel td{padding:2px 10px}
@@ -65,19 +70,26 @@ export class Osd {
     document.body.appendChild(this.panel);
   }
 
-  showPanel(html: string | null) {
+  /** One window, or several side by side (an array), or none (null). */
+  showPanel(html: string | string[] | null, cls = '') {
     this.panel.style.display = html ? 'flex' : 'none';
-    if (html) this.panel.innerHTML = `<div class="card">${html}</div>`;
+    if (!html) return;
+    const out = Array.isArray(html)
+      ? `<div class="cards">${html.map((h) => `<div class="card ${cls}">${h}</div>`).join('')}</div>`
+      : `<div class="card ${cls}">${html}</div>`;
+    if (this.panel.innerHTML !== out) this.panel.innerHTML = out;
   }
 
   update(d: OsdData) {
-    this.el.tl.textContent = 'DRAGONLAB';
-    this.el.tc.textContent = `${d.armed ? 'ARMED' : 'DISARMED'}  ${d.mode}\nПОЛІТ ${fmt(d.flightTime)}`;
+    // top left: throttle and flight time, the battery right under them; top centre: the name and the arming state;
+    // bottom left: speed
+    this.el.tl.textContent = `ГАЗ ${String(Math.round(d.throttle * 100)).padStart(3)}%\nПОЛІТ ${fmt(d.flightTime)}\n${d.voltage.toFixed(1)}V\n${Math.round(d.mah)}MAH`;
+    this.el.tc.textContent = `DRAGONLAB\n${d.armed ? 'ARMED' : 'DISARMED'}  ${d.mode}`;
     this.el.tr.textContent = `LQ ${String(Math.round(d.lq)).padStart(3)}\nRSSI ${Math.round(d.lq * 0.9)}%`;
-    this.el.ml.textContent = `${String(Math.round(d.speedKmh)).padStart(3)} КМ/Г`;
+    this.el.ml.textContent = '';
     this.el.mr.textContent = `${d.alt.toFixed(0).padStart(3)} М`;
-    this.el.bl.textContent = `${d.voltage.toFixed(1)}V\n${Math.round(d.mah)}MAH`;
-    this.el.bc.textContent = `ГАЗ ${String(Math.round(d.throttle * 100)).padStart(3)}%\nЦІЛЬ ${Number.isFinite(d.targetDist) ? Math.round(d.targetDist) + ' М' : '---'}  ⏱ ${fmt(d.targetTime)}`;
+    this.el.bl.textContent = `${String(Math.round(d.speedKmh)).padStart(3)} КМ/Г`;
+    this.el.bc.textContent = `ЦІЛЬ ${Number.isFinite(d.targetDist) ? Math.round(d.targetDist) + ' М' : '---'}  ⏱ ${fmt(d.targetTime)}`;
     this.el.br.textContent = `РАУНД ${d.round} ${d.roundName}\nОЧКИ ${d.score}\nРЕКОРД ${d.best}`;
     this.el.warn.textContent = d.message || d.warnings.join('\n');
     this.el.warn.classList.toggle('big', !!d.message);
