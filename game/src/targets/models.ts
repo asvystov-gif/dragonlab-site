@@ -1160,9 +1160,9 @@ function makeEwConvoy(b: Builder) {
   const cars: { g: THREE.Group; dome: THREE.Group; centre: THREE.Vector3; r: number; w: number; a: number; dir: number }[] = [];
   let zone = 35, time = 0;
   // the jamming zone shown as a translucent dome over each vehicle, with a brighter rim on the ground
-  const domeMat = new THREE.MeshBasicMaterial({ color: 0xff6a2a, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide });
-  const rimMat = new THREE.MeshBasicMaterial({ color: 0xff6a2a, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide });
-  const gridMat = new THREE.MeshBasicMaterial({ color: 0xffa060, transparent: true, opacity: 0.18, depthWrite: false, wireframe: true });
+  const domeMat = new THREE.MeshBasicMaterial({ color: 0xff6a2a, transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide });
+  const rimMat = new THREE.MeshBasicMaterial({ color: 0xff6a2a, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide });
+  const gridMat = new THREE.MeshBasicMaterial({ color: 0xffa060, transparent: true, opacity: 0.1, depthWrite: false, wireframe: true });
   const domeGeo = new THREE.SphereGeometry(1, 40, 14, 0, Math.PI * 2, 0, Math.PI / 2);
   const gridGeo = new THREE.SphereGeometry(1.002, 20, 7, 0, Math.PI * 2, 0, Math.PI / 2);
   const rimGeo = new THREE.RingGeometry(0.985, 1, 64);
@@ -1214,7 +1214,7 @@ function makeEwConvoy(b: Builder) {
     },
     update(dt: number) {
       time += dt;
-      domeMat.opacity = 0.11 + 0.05 * Math.sin(time * 2.5);                   // a slow pulse
+      domeMat.opacity = 0.065 + 0.03 * Math.sin(time * 2.5);                   // a slow pulse
       for (const c of cars) {
         c.a += c.dir * c.w * dt;
         c.g.position.set(c.centre.x + Math.cos(c.a) * c.r, 0, c.centre.z + Math.sin(c.a) * c.r);
