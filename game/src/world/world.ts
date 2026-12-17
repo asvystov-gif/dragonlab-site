@@ -40,12 +40,17 @@ export class World {
 
     // flat ground far out, and the relief (hills, hollows, craters) over the playing area on top of it
     const tex = noiseTexture([92, 118, 62], 46);
-    tex.repeat.set(400, 400);
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(2000, 2000),
-      new THREE.MeshLambertMaterial({ map: tex }));
+    tex.repeat.set(1, 1);
+    // a frame round the relief, not under it: a full plane would show through the hollows lower than itself
+    const outer = new THREE.Shape([[-1000, -1000], [1000, -1000], [1000, 1000], [-1000, 1000]].map(([x, y]) => new THREE.Vector2(x, y)));
+    const e = TERRAIN_HALF - 1;
+    outer.holes.push(new THREE.Path([[-e, -e], [-e, e], [e, e], [e, -e]].map(([x, y]) => new THREE.Vector2(x, y))));
+    const frameGeo = new THREE.ShapeGeometry(outer);
+    const uvs = frameGeo.attributes.uv as THREE.BufferAttribute;
+    for (let i = 0; i < uvs.count; i++) uvs.setXY(i, uvs.getX(i) / 5, uvs.getY(i) / 5);   // same grain as the relief
+    const ground = new THREE.Mesh(frameGeo, new THREE.MeshLambertMaterial({ map: tex }));
     ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -0.3;
+    ground.position.y = -0.05;
     scene.add(ground);
     const reliefTex = noiseTexture([92, 118, 62], 46);
     reliefTex.repeat.set(200, 200);
