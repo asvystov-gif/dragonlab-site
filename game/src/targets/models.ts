@@ -3,6 +3,7 @@
 // up is Y, ground at y = 0. All vehicles are generic (no brands).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { groundY } from '../world/terrain';
 import { roadDistance } from '../world/road';
 
 type V3 = [number, number, number];
@@ -13,7 +14,8 @@ export interface HitBox { half: THREE.Vector3; centre: THREE.Vector3 }
 
 /** A part of the target that gives the weak-spot score multiplier when struck. */
 /** An obstacle on the ground the drone can strike (world space). */
-export interface Obstacle { x: number; z: number; r: number; h: number }
+/** y: the ground under the obstacle (0 when left out). */
+export interface Obstacle { x: number; y?: number; z: number; r: number; h: number }
 
 export interface WeakSpot { name: string; box: HitBox }
 
@@ -688,6 +690,7 @@ function makeAmbush(b: Builder, count: number, spots?: THREE.Vector3[]) {
           m.pos.set(ctx.home.x + Math.cos(a) * d, 0, ctx.home.z + Math.sin(a) * d);
           if (roadDistance(m.pos.x, m.pos.z) > 8 && Math.hypot(m.pos.x, m.pos.z) > 35) break;
         }
+        m.pos.y = groundY(m.pos.x, m.pos.z);
         m.r.group.position.copy(m.pos);
         m.r.pose(0, 1);
         // a clump of three or four bushes round the soldier, his head and rifle just showing
@@ -698,11 +701,12 @@ function makeAmbush(b: Builder, count: number, spots?: THREE.Vector3[]) {
           const bx = m.pos.x + Math.cos(a) * d, bz = m.pos.z + Math.sin(a) * d;
           const r = 0.75 + Math.random() * 0.3, h = 1.1 + Math.random() * 0.4;
           const o = new THREE.Mesh(bushGeo, bushMat);
-          o.position.set(bx, h * 0.45, bz);
+          const gy = groundY(bx, bz);
+          o.position.set(bx, gy + h * 0.45, bz);
           o.scale.set(r, h * 0.6, r);
           o.rotation.y = Math.random() * 6;
           m.bush.add(o);
-          obstacles.push({ x: bx, z: bz, r: r * 0.85, h });
+          obstacles.push({ x: bx, y: gy, z: bz, r: r * 0.85, h });
         }
       });
     },

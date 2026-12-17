@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { roadSlope, roadX } from '../world/road';
+import { groundY, slope } from '../world/terrain';
 import { buildModel, type HitBox, type WeakSpot, type UpdateCtx, type Model, type Obstacle } from './models';
 
 export type { HitBox };
@@ -182,8 +183,7 @@ export class Target {
       const x = roadX(z);
       this.heading = Math.atan2(-(z - this.position.z), x - this.position.x);
       this.position.set(x, 0, z);
-      this.group.rotation.y = this.heading;
-      this.group.updateMatrixWorld();
+      this.followGround();
       return;
     } else {
       const dx = this.position.x - this.home.x, dz = this.position.z - this.home.z;
@@ -204,6 +204,14 @@ export class Target {
     this.position.z -= Math.sin(this.heading) * v * dt;
     this.group.rotation.y = this.heading;
     this.group.updateMatrixWorld();   // keep the hit test in step with the physics
+  }
+
+  /** A road vehicle sits on the relief: up and down the hills, nose pitched along the slope. */
+  followGround() {
+    const p = this.position, fx = Math.cos(this.heading), fz = -Math.sin(this.heading);
+    p.y = groundY(p.x, p.z);
+    this.group.rotation.set(0, this.heading, Math.atan(slope(p.x, p.z, fx, fz, 2.5)));
+    this.group.updateMatrixWorld();
   }
 
   /** The figure of eight (lemniscate of Gerono) round the spawn point, at a constant speed along the path. */
@@ -230,9 +238,10 @@ export class Target {
   /** Per rendered frame: animate the effects (smoke, rotors) and a shot-down aircraft falling, even after the round. */
   updateFx(dt: number) {
     this.modelFxUpdate?.(dt, this.destroyed);
-    if (this.destroyed && this.def.behaviour === 'fly' && this.position.y > 0) {
+    const floor = groundY(this.position.x, this.position.z);
+    if (this.destroyed && this.def.behaviour === 'fly' && this.position.y > floor) {
       this.fallV += 9.81 * dt;
-      this.position.y = Math.max(0, this.position.y - this.fallV * dt);
+      this.position.y = Math.max(floor, this.position.y - this.fallV * dt);
       this.group.rotation.y += dt * 2.2;                                          // spins as it goes down
       this.group.rotation.x *= 1 - dt;
       this.group.updateMatrixWorld();

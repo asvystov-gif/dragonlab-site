@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { groundY } from './terrain';
 import { ROAD_HALF, ROAD_WIDTH, roadDistance, roadSlope, roadX } from './road';
 
 /** Anti-drone net corridors over parts of the road: poles on both verges, net over the top and down the sides. */
@@ -52,10 +53,10 @@ export class RoadNets {
     for (const s of this.sections) {
       this.group.add(new THREE.Mesh(this.ribbon(s, 'top'), mat), new THREE.Mesh(this.ribbon(s, 'left'), mat), new THREE.Mesh(this.ribbon(s, 'right'), mat));
       for (let z = s.z0; z <= s.z1 + 0.01; z += 6) {
-        const { x, nx, nz } = this.frame(z);
+        const { x, nx, nz, y } = this.frame(z);
         for (const side of [-1, 1]) {
           const p = new THREE.Mesh(poleGeo, poleMat);
-          p.position.set(x + nx * NET_HALF * side, (NET_HEIGHT + 0.3) / 2, z + nz * NET_HALF * side);
+          p.position.set(x + nx * NET_HALF * side, y + (NET_HEIGHT + 0.3) / 2 - 0.3, z + nz * NET_HALF * side);
           this.group.add(p);
         }
       }
@@ -64,7 +65,7 @@ export class RoadNets {
 
   private frame(z: number) {
     const x = roadX(z), sl = roadSlope(z), n = Math.sqrt(1 + sl * sl);
-    return { x, nx: 1 / n, nz: -sl / n };
+    return { x, nx: 1 / n, nz: -sl / n, y: groundY(x, z) };   // y: the road surface at the centre line
   }
 
   /** The canopy or one side wall of a corridor as a strip along the road, 2 m steps. */
@@ -73,14 +74,14 @@ export class RoadNets {
     const steps = Math.max(1, Math.round((s.z1 - s.z0) / 2));
     for (let i = 0; i <= steps; i++) {
       const z = s.z0 + (s.z1 - s.z0) * (i / steps);
-      const { x, nx, nz } = this.frame(z);
+      const { x, nx, nz, y } = this.frame(z);
       const v = z / 1.2;
       if (part === 'top') {
-        pos.push(x - nx * NET_HALF, NET_HEIGHT, z - nz * NET_HALF, x + nx * NET_HALF, NET_HEIGHT, z + nz * NET_HALF);
+        pos.push(x - nx * NET_HALF, y + NET_HEIGHT, z - nz * NET_HALF, x + nx * NET_HALF, y + NET_HEIGHT, z + nz * NET_HALF);
         uv.push(0, v, (NET_HALF * 2) / 1.2, v);
       } else {
         const k = part === 'left' ? -1 : 1, px = x + nx * NET_HALF * k, pz = z + nz * NET_HALF * k;
-        pos.push(px, 0, pz, px, NET_HEIGHT, pz);
+        pos.push(px, y - 0.4, pz, px, y + NET_HEIGHT, pz);
         uv.push(0, v, NET_HEIGHT / 1.2, v);
       }
       if (i < steps) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
@@ -96,8 +97,8 @@ export class RoadNets {
   /** Does a sphere of radius r at p touch a net (canopy or side wall)? The open ends of a corridor let a drone in. */
   hit(p: THREE.Vector3, r: number) {
     if (!this.sections.some((s) => p.z >= s.z0 && p.z <= s.z1)) return false;
-    const d = roadDistance(p.x, p.z);
-    if (d <= NET_HALF + r && Math.abs(p.y - NET_HEIGHT) < r) return true;           // canopy
-    return p.y < NET_HEIGHT + r && Math.abs(d - NET_HALF) < r;                     // side wall
+    const d = roadDistance(p.x, p.z), h = p.y - this.frame(p.z).y;                  // height over the road
+    if (d <= NET_HALF + r && Math.abs(h - NET_HEIGHT) < r) return true;              // canopy
+    return h < NET_HEIGHT + r && Math.abs(d - NET_HALF) < r;                        // side wall
   }
 }

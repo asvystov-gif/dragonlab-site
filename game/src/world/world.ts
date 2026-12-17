@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { ROAD_HALF, ROAD_WIDTH, roadDistance, roadSlope, roadX } from './road';
+import { TERRAIN_HALF, craterAt, groundY } from './terrain';
 
-/** An obstacle the drone can strike: a tree or a bush (r = collision radius, h = height). */
-export interface Tree { x: number; z: number; r: number; h: number }
+/** An obstacle the drone can strike: a tree or a bush (y = ground under it, r = collision radius, h = height). */
+export interface Tree { x: number; y?: number; z: number; r: number; h: number }
 
 function noiseTexture(base: [number, number, number], spread: number, size = 256) {
   const c = document.createElement('canvas');
@@ -37,23 +38,56 @@ export class World {
     sun.position.set(120, 200, 80);
     scene.add(sun);
 
+    // flat ground far out, and the relief (hills, hollows, craters) over the playing area on top of it
     const tex = noiseTexture([92, 118, 62], 46);
     tex.repeat.set(400, 400);
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(2000, 2000),
       new THREE.MeshLambertMaterial({ map: tex }));
     ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.3;
     scene.add(ground);
+    const reliefTex = noiseTexture([92, 118, 62], 46);
+    reliefTex.repeat.set(200, 200);
+    const reliefGeo = new THREE.PlaneGeometry(TERRAIN_HALF * 2, TERRAIN_HALF * 2, 400, 400);
+    reliefGeo.rotateX(-Math.PI / 2);
+    this.relief = new THREE.Mesh(reliefGeo, new THREE.MeshLambertMaterial({ map: reliefTex, vertexColors: true }));
+    scene.add(this.relief);
 
     // A winding dirt road (serpentine) gives a strong motion cue and a sensible place for a vehicle.
     const roadTex = noiseTexture([120, 104, 80], 30);
     roadTex.wrapS = roadTex.wrapT = THREE.RepeatWrapping;
-    const road = new THREE.Mesh(roadGeometry(), new THREE.MeshLambertMaterial({ map: roadTex }));
-    road.position.y = 0.02;
+    const road = new THREE.Mesh(roadGeometry(), new THREE.MeshLambertMaterial({ map: roadTex, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     scene.add(road);
     this.road = road;
   }
   road: THREE.Mesh;
+  private relief: THREE.Mesh;
+
+  /** Shape the ground and the road to the current relief (call after setupTerrain). */
+  applyRelief() {
+    const pos = this.relief.geometry.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) pos.setY(i, groundY(pos.getX(i), pos.getZ(i)));
+    pos.needsUpdate = true;
+    this.relief.geometry.computeVertexNormals();
+    // shade the relief so that it reads from the air: slopes facing away from the sun darker, hollows a little
+    // darker, crests lighter, crater pits brown churned earth
+    const nor = this.relief.geometry.attributes.normal as THREE.BufferAttribute;
+    const sun = new THREE.Vector3(120, 200, 80).normalize(), n = new THREE.Vector3();
+    const col = new Float32Array(pos.count * 3), c = new THREE.Color(), earth = new THREE.Color(0.62, 0.48, 0.34);
+    for (let i = 0; i < pos.count; i++) {
+      n.fromBufferAttribute(nor, i);
+      const light = 0.72 + 0.5 * (n.dot(sun) - 0.84) / 0.16;            // flat ground ~ the old colour
+      const h = Math.max(-1, Math.min(1, pos.getY(i) / 12));
+      c.setScalar(Math.max(0.45, Math.min(1.15, light + 0.12 * h + 0.2)));
+      const pit = Math.min(1, -craterAt(pos.getX(i), pos.getZ(i)) / 0.8);
+      if (pit > 0) c.lerp(earth.clone().multiplyScalar(c.r), pit * 0.8);
+      col.set([c.r, c.g, c.b], i * 3);
+    }
+    this.relief.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    this.road.geometry.dispose();
+    this.road.geometry = roadGeometry();
+  }
 
   /** Scatter trees and bushes, keeping clear zones around given points (start, target). */
   scatterTrees(count: number, clear: { x: number; z: number; r: number }[], bushes = 0,
@@ -66,7 +100,7 @@ export class World {
       const z = (Math.random() - 0.5) * 900;
       if (roadDistance(x, z) < ROAD_WIDTH / 2 + 3) continue; // keep the road and its verges free
       if (clear.some((c) => Math.hypot(x - c.x, z - c.z) < c.r)) continue;
-      this.trees.push({ x, z, r: 0.9, h: 6 + Math.random() * 6 });
+      this.trees.push({ x, y: groundY(x, z), z, r: 0.9, h: 6 + Math.random() * 6 });
     }
     if (thicket) {
       // a dense belt of tall trees on a jittered 4.2 m grid: gaps of about 2 m between trunks; the road stays open
@@ -75,7 +109,7 @@ export class World {
           const tx = x + (Math.random() - 0.5) * 2.4, tz = z + (Math.random() - 0.5) * 2.4;
           if (roadDistance(tx, tz) < ROAD_WIDTH / 2 + 1) continue;
           if (clear.some((c) => Math.hypot(tx - c.x, tz - c.z) < c.r)) continue;
-          this.trees.push({ x: tx, z: tz, r: 0.9, h: 14 + Math.random() * 10 });
+          this.trees.push({ x: tx, y: groundY(tx, tz), z: tz, r: 0.9, h: 14 + Math.random() * 10 });
         }
       }
     }
@@ -86,9 +120,10 @@ export class World {
     this.crownMesh = new THREE.InstancedMesh(crownGeo, new THREE.MeshLambertMaterial({ color: 0x2f5a30 }), count);
     const m = new THREE.Matrix4();
     this.trees.forEach((t, i) => {
-      m.compose(new THREE.Vector3(t.x, t.h * 0.2, t.z), new THREE.Quaternion(), new THREE.Vector3(1, t.h * 0.4, 1));
+      const ty = t.y ?? 0;
+      m.compose(new THREE.Vector3(t.x, ty + t.h * 0.2 - 0.3, t.z), new THREE.Quaternion(), new THREE.Vector3(1, t.h * 0.4 + 0.6, 1));   // sunk a little into a slope
       this.treeMesh!.setMatrixAt(i, m);
-      m.compose(new THREE.Vector3(t.x, t.h * 0.6, t.z), new THREE.Quaternion(), new THREE.Vector3(1, t.h * 0.8, 1));
+      m.compose(new THREE.Vector3(t.x, ty + t.h * 0.6, t.z), new THREE.Quaternion(), new THREE.Vector3(1, t.h * 0.8, 1));
       this.crownMesh!.setMatrixAt(i, m);
     });
     this.scene.add(this.treeMesh, this.crownMesh);
@@ -116,10 +151,11 @@ export class World {
       if (roadDistance(x, z) < ROAD_WIDTH / 2 + 1.5) continue;
       const r = 0.7 + Math.random() * 0.6, h = 1.0 + Math.random() * 0.9;
       q.setFromEuler(new THREE.Euler(0, Math.random() * 6.3, 0));
-      m.compose(new THREE.Vector3(x, h * 0.45, z), q, new THREE.Vector3(r, h * 0.6, r * (0.8 + Math.random() * 0.4)));
+      const y = groundY(x, z);
+      m.compose(new THREE.Vector3(x, y + h * 0.45, z), q, new THREE.Vector3(r, h * 0.6, r * (0.8 + Math.random() * 0.4)));
       this.bushMesh.setMatrixAt(n, m);
       this.bushMesh.setColorAt(n, new THREE.Color().setHSL(0.27 + Math.random() * 0.06, 0.35, 0.22 + Math.random() * 0.08));
-      this.trees.push({ x, z, r: r * 0.85, h });
+      this.trees.push({ x, y, z, r: r * 0.85, h });
       n++;
     }
     this.scene.add(this.bushMesh);
@@ -135,7 +171,8 @@ function roadGeometry() {
     const x = roadX(z), s = roadSlope(z), n = Math.sqrt(1 + s * s);
     const nx = 1 / n, nz = -s / n;              // unit normal to the tangent (s, 1)
     const h = ROAD_WIDTH / 2;
-    pos.push(x - nx * h, 0, z - nz * h, x + nx * h, 0, z + nz * h);
+    const ax = x - nx * h, az = z - nz * h, bx = x + nx * h, bz = z + nz * h;
+    pos.push(ax, groundY(ax, az) + 0.08, az, bx, groundY(bx, bz) + 0.08, bz);
     uv.push(0, z / 6, 1, z / 6);
     if (i < steps) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
   }

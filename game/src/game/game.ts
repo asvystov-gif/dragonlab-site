@@ -4,6 +4,7 @@ import { VideoLink } from '../osd/video';
 import { RoadNets } from '../world/nets';
 import { TouchControls, isTouchDevice } from '../flight/touch';
 import { roadDistance } from '../world/road';
+import { groundY, setupTerrain } from '../world/terrain';
 import { Input } from '../flight/input';
 import { World } from '../world/world';
 import { Target, MODELLED, type TargetDef } from '../targets/target';
@@ -22,7 +23,7 @@ const BEST_KEY = 'dragonlab-fpv-best-v2';
  * Radius of an obstacle at height y, matching what is drawn: a bush is a round clump; a tree has a thin trunk up to
  * a fifth of its height and then a cone of needles, 2 m across the base, narrowing to the top.
  */
-function obstacleRadius(t: { r: number; h: number }, y: number) {
+function obstacleRadius(t: { r: number; h: number }, y: number) {   // y: height over the obstacle's foot
   if (t.h < 2.5) return t.r;
   const base = t.h * 0.2;
   return y < base ? 0.35 : Math.max(0.35, 2 * (t.h - y) / (t.h - base));
@@ -161,6 +162,14 @@ export class Game {
     this.target.onBurst = (from) => this.fireBurst(from);
     this.scene.add(this.target.group, this.target.fx);
 
+    // the relief: the same hills and craters every time in a round; level pads at the start and where the target
+    // moves (a road vehicle drives over the hills instead)
+    const pads = [{ x: 0, z: 0, r: 22 }];
+    if (this.def.behaviour !== 'road') pads.push({ x: this.target.position.x, z: this.target.position.z, r: this.target.clearRadius });
+    setupTerrain(this.def.round * 7919 + 13, pads);
+    this.world.applyRelief();
+    if (this.def.behaviour === 'road') this.target.followGround();
+
     // ambushes across the approach: riflemen in bushes spread over 90 m, open ground round them
     const clear = [
       { x: 0, z: 0, r: 20 },
@@ -253,8 +262,9 @@ export class Game {
         this.drone.tumble(STEP, this.spin);
         this.target.update(STEP, null);
         this.fallT += STEP;
-        if (this.drone.pos.y <= DRONE_REST_Y || this.fallT > 8) {
-          this.drone.pos.y = Math.max(this.drone.pos.y, DRONE_REST_Y);
+        const floor = groundY(this.drone.pos.x, this.drone.pos.z) + DRONE_REST_Y;
+        if (this.drone.pos.y <= floor || this.fallT > 8) {
+          this.drone.pos.y = Math.max(this.drone.pos.y, floor);
           this.drone.vel.set(0, 0, 0);
           this.finishCrash(this.fallReason);
         }
@@ -270,7 +280,7 @@ export class Game {
     this.updateCamera();
     const flying = (this.state === 'flying' && this.airborne) || this.state === 'falling';
     this.jam = flying ? this.target.jamming(this.drone.pos) : 0;
-    this.video.update(dt, flying ? this.def.videoNoise ?? 0 : 0, this.drone.pos.distanceTo(this.startPos), this.drone.pos.y, this.jam);
+    this.video.update(dt, flying ? this.def.videoNoise ?? 0 : 0, this.drone.pos.distanceTo(this.startPos), this.drone.pos.y - groundY(this.drone.pos.x, this.drone.pos.z), this.jam);
     if (!this.video.frozen) this.renderer.render(this.scene, this.camera);
     this.updateOsd();
     this.updatePanel();
@@ -336,18 +346,24 @@ export class Game {
     }
     for (const t of this.world.trees) {
       if (Math.abs(t.x - d.pos.x) > 3 || Math.abs(t.z - d.pos.z) > 3) continue;
-      if (d.pos.y < t.h && Math.hypot(t.x - d.pos.x, t.z - d.pos.z) < obstacleRadius(t, d.pos.y) + DRONE_RADIUS * 0.5) {
+      const y = d.pos.y - (t.y ?? 0);
+      if (y < t.h && Math.hypot(t.x - d.pos.x, t.z - d.pos.z) < obstacleRadius(t, y) + DRONE_RADIUS * 0.5) {
         this.hitTree(t); return;
       }
     }
-    if (d.pos.y < DRONE_REST_Y) {
-      const impact = -d.vel.y, horiz = Math.hypot(d.vel.x, d.vel.z);
-      if (this.airborne && (impact > 6 || horiz > 14)) { this.finishCrash('ДРОН РОЗБИТО ПРИ ЗІТКНЕННІ З ЗЕМЛЕЮ'); return; }
-      d.pos.y = DRONE_REST_Y;
-      if (d.vel.y < 0) d.vel.y = 0;
+    const floor = groundY(d.pos.x, d.pos.z) + DRONE_REST_Y;
+    if (d.pos.y < floor) {
+      // the speed into the slope counts, not just the fall: flying into a hillside is a crash
+      const e = 0.5, gx = (groundY(d.pos.x + e, d.pos.z) - groundY(d.pos.x - e, d.pos.z)) / (2 * e);
+      const gz = (groundY(d.pos.x, d.pos.z + e) - groundY(d.pos.x, d.pos.z - e)) / (2 * e);
+      const n = new THREE.Vector3(-gx, 1, -gz).normalize();
+      const impact = -d.vel.dot(n), along = d.vel.clone().addScaledVector(n, impact).length();
+      if (this.airborne && (impact > 6 || along > 14)) { this.finishCrash('ДРОН РОЗБИТО ПРИ ЗІТКНЕННІ З ЗЕМЛЕЮ'); return; }
+      d.pos.y = floor;
+      if (impact > 0) d.vel.addScaledVector(n, impact);   // no speed into the ground
       d.vel.x *= 0.98; d.vel.z *= 0.98;
       d.onGround = true;
-    } else d.onGround = d.pos.y < DRONE_REST_Y + 0.05;
+    } else d.onGround = d.pos.y < floor + 0.05;
     if (this.airborne && d.battery.empty && d.onGround) this.finishCrash('БАТАРЕЯ РОЗРЯДЖЕНА');
   }
 
@@ -472,7 +488,7 @@ export class Game {
     this.osd.update({
       mode: d.mode === 'angle' ? 'СТАБ' : 'АКРО', armed: d.armed, flightTime: this.flightTime, targetTime: this.targetTime,
       voltage: d.battery.voltage, mah: d.battery.usedMah, throttle: d.throttle, speedKmh: d.speed * 3.6,
-      alt: Math.max(0, d.pos.y - DRONE_REST_Y), lq: this.def.videoNoise ? this.video.lq : Math.max(25, 100 - fromStart / 12),
+      alt: Math.max(0, d.pos.y - groundY(d.pos.x, d.pos.z) - DRONE_REST_Y), lq: this.def.videoNoise ? this.video.lq : Math.max(25, 100 - fromStart / 12),
       roll: att.roll, pitch: att.pitch, score: this.score, round: this.def.round, roundName: this.def.name.toUpperCase() + (MODELLED.has(this.def.id) ? '' : ' [МАКЕТ]'), best: this.best,
       targetDist: this.target.concealed ? NaN : dist,
       targetBearing: this.target.concealed ? null : { x: bx, y: by, onScreen }, warnings, message,
