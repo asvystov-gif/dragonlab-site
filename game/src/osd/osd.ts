@@ -34,6 +34,16 @@ const css = `
 #panel h2{margin:0 0 8px;font-size:1.15em;letter-spacing:.06em;color:#ffd400}
 #panel .go{margin-top:14px;font-weight:700}
 #panel .cert{border-color:#ffd400;box-shadow:0 0 30px #ffd40055}
+#panel input{font:600 1.2em system-ui,sans-serif;padding:8px 12px;width:12em;max-width:80%;border-radius:6px;border:2px solid #ffd400;
+  background:#111;color:#fff;text-align:center;user-select:text;-webkit-user-select:text;touch-action:manipulation}
+#panel button{font:700 .95em system-ui,sans-serif;color:#111;background:#ffd400;border:0;border-radius:6px;padding:8px 16px;margin:4px;cursor:pointer;
+  touch-action:manipulation}
+#panel button.ghost{background:transparent;color:#ffd400;border:1px solid #ffd40088;padding:3px 10px;font-size:.85em}
+#panel .err{color:#ff8080;min-height:1.2em;margin:4px 0}
+#panel .bookcard{width:min(760px,94vw);max-height:92vh;overflow:auto;touch-action:pan-y}
+#panel table.book{margin:4px auto 10px}#panel table.book td{padding:1px 8px}#panel .who{font-weight:700}#panel .when{color:#aaa;font-size:.85em}
+#panel .levelbook{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 16px;font-size:.88em}
+#panel h3{margin:8px 0 2px;font-size:1em;color:#ffd400}#panel .none{color:#999;margin:2px 0 8px}
 #panel h1{margin:0 0 6px;font-size:1.7em;letter-spacing:.05em}
 #panel kbd{background:#333;border:1px solid #666;border-radius:4px;padding:1px 6px;font:inherit;font-size:.9em}
 #panel table{margin:10px auto;text-align:left;border-collapse:collapse}#panel td{padding:2px 10px}
@@ -44,6 +54,7 @@ export interface OsdData {
   mode: string; armed: boolean; flightTime: number; targetTime: number;
   voltage: number; mah: number; throttle: number; speedKmh: number; alt: number;
   lq: number; roll: number; pitch: number; score: number; round: number; roundName: string; best: number;
+  pilot: string;
   targetDist: number; targetBearing: { x: number; y: number; onScreen: boolean } | null;
   warnings: string[]; message: string;
 }
@@ -58,6 +69,7 @@ export class Osd {
   private horizon: HTMLElement;
   private arrow: HTMLElement;
   panel: HTMLElement;
+  private lastHtml = '';
 
   constructor() {
     const style = document.createElement('style');
@@ -83,18 +95,18 @@ export class Osd {
   /** One window, or several one above another (an array of [html, class]), or none (null). */
   showPanel(html: string | [string, string][] | null, cls = '') {
     this.panel.style.display = html ? 'flex' : 'none';
-    if (!html) return;
+    if (!html) { this.lastHtml = ''; return; }
     const out = Array.isArray(html)
       ? `<div class="cards">${html.map(([h, c]) => `<div class="card ${c}">${h}</div>`).join('')}</div>`
       : `<div class="card ${cls}">${html}</div>`;
-    if (this.panel.innerHTML !== out) this.panel.innerHTML = out;
+    if (this.lastHtml !== out) { this.panel.innerHTML = out; this.lastHtml = out; }
   }
 
   update(d: OsdData) {
     // top left: throttle and flight time, the battery right under them; top centre: the name and the arming state;
     // bottom left: altitude over speed
     this.el.tl.textContent = `ГАЗ ${String(Math.round(d.throttle * 100)).padStart(3)}%\nПОЛІТ ${fmt(d.flightTime)}\n${d.voltage.toFixed(1)}V\n${Math.round(d.mah)}MAH`;
-    this.el.tc.textContent = `DRAGONLAB\n${d.armed ? 'ARMED' : 'DISARMED'}  ${d.mode}`;
+    this.el.tc.textContent = `DRAGONLAB\n${d.pilot.toUpperCase()}\n${d.armed ? 'ARMED' : 'DISARMED'}  ${d.mode}`;
     this.el.tr.textContent = `LQ ${String(Math.round(d.lq)).padStart(3)}\nRSSI ${Math.round(d.lq * 0.9)}%`;
     this.el.ml.textContent = '';
     this.el.mr.textContent = '';

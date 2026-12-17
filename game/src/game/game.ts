@@ -4,6 +4,7 @@ import { VideoLink } from '../osd/video';
 import { RoadNets } from '../world/nets';
 import { TouchControls, isTouchDevice } from '../flight/touch';
 import { Sound } from '../audio/sound';
+import { PILOT_MAX, addGameRecord, addLevelRecord, bookHtml, esc, getPilot, setPilot } from './records';
 import { roadDistance } from '../world/road';
 import { groundY, setupTerrain } from '../world/terrain';
 import { Input } from '../flight/input';
@@ -72,6 +73,12 @@ export class Game {
   private message = '';
   /** Style of the result window ('cert' for the certificate). */
   private resultCls = '';
+  /** The pilot's name (asked before the first flight) and what the menu shows: the mission, the name form or the record book. */
+  private pilot = getPilot();
+  private view: 'menu' | 'name' | 'book' = 'menu';
+  private nameError = '';
+  /** A run through the whole game: valid only when it started at level 1 and went on level by level. */
+  private campaign = { valid: roundFromUrl() === 1, scores: [] as number[] };
   /** A short notice (sound on/off) shown for messageT seconds. */
   private note = '';
   private messageT = 0;
@@ -108,7 +115,11 @@ export class Game {
       document.body.classList.add('touch-on');
     }
     this.osd.panel.addEventListener('click', (e) => {
-      if ((e.target as HTMLElement).closest('a')) return;
+      const el = e.target as HTMLElement;
+      const act = el.closest<HTMLElement>('[data-act]')?.dataset.act;
+      if (act) { this.panelAction(act); return; }
+      if (el.closest('a, input, .bookcard')) return;
+      if (this.view !== 'menu' || !this.pilot) return;               // the name form or the book: no take-off from here
       if (this.state === 'hit' && performance.now() >= this.resultAt) { this.advance(); return; }   // on to the next round
       if (this.touch) { this.startTouchGame(); return; }
       if (this.state === 'crashed' && performance.now() >= this.resultAt) { this.reset(); this.renderer.domElement.requestPointerLock(); return; }
@@ -135,10 +146,23 @@ export class Game {
     this.touch.show(true);
   }
 
+  /** Buttons in the menu windows: the pilot's name, the record book. */
+  private panelAction(act: string) {
+    if (act === 'name') { this.view = 'name'; this.nameError = ''; }
+    else if (act === 'book') this.view = 'book';
+    else if (act === 'back') this.view = 'menu';
+    else if (act === 'name-ok') {
+      const input = this.osd.panel.querySelector<HTMLInputElement>('#pilot');
+      const name = setPilot(input?.value ?? '');
+      if (!name) { this.nameError = 'Введіть ім\'я пілота'; return; }
+      this.pilot = name; this.view = 'menu'; this.nameError = '';
+    }
+  }
+
   /** After a successful round: on to the next one (its mission briefing is shown); after the last, the certificate stays. */
   private advance() {
-    if (this.def.round >= ROUNDS.length) { this.setRound(1); }
-    else this.setRound(this.def.round + 1);
+    if (this.def.round >= ROUNDS.length) this.setRound(1);           // the game again from the start: a new run
+    else this.setRound(this.def.round + 1, true);
     if (this.touch) { this.input.stopTouch(); this.touch.show(false); }
   }
 
@@ -213,8 +237,10 @@ export class Game {
   }
 
   /** Switch to another round (works from the menu and in flight); progress of the current attempt is dropped. */
-  private setRound(n: number) {
+  /** `next`: moving on after a passed level (the run through the game goes on); otherwise a jump starts a new run. */
+  private setRound(n: number, next = false) {
     n = Math.max(1, Math.min(ROUNDS.length, n));
+    if (!next) this.campaign = { valid: n === 1, scores: [] };
     if (n === this.def.round) return;
     this.def = ROUNDS[n - 1];
     this.best = bestFor(this.def);
@@ -231,6 +257,7 @@ export class Game {
     if (digit) { this.setRound(Number(digit[1])); return; }
     if (code === 'BracketLeft') { this.setRound(this.def.round - 1); return; }
     if (code === 'BracketRight') { this.setRound(this.def.round + 1); return; }
+    if (code === 'KeyR' && !this.pilot) return;
     if (code === 'KeyR') { this.reset(); if (!this.input.locked && !this.touch) this.renderer.domElement.requestPointerLock(); return; }
     if (!this.input.locked) return;
     if (code === 'KeyM') { this.drone.toggleMode(); this.input.roll = this.input.pitch = 0; }
@@ -439,6 +466,8 @@ export class Game {
       : def.weakMult ? '<tr><td>Слабке місце</td><td>не влучили (×1)</td></tr>' : '';
     const isBest = this.score > this.best;
     if (isBest) { this.best = this.score; localStorage.setItem(bestKey(def), String(this.best)); }
+    const place = addLevelRecord(def.id, this.pilot || 'ПІЛОТ', this.score);
+    if (this.campaign.valid) this.campaign.scores[def.round - 1] = Math.max(this.campaign.scores[def.round - 1] ?? 0, this.score);
     this.target.destroy();
     this.spawnExplosion(d.pos);
     this.message = 'ЦІЛЬ УРАЖЕНО';
@@ -453,14 +482,21 @@ export class Game {
         <tr><td>Бонус за час</td><td>+${timeBonus}</td></tr>
         <tr><td>Бонус за батарею</td><td>+${batBonus}</td></tr>
         <tr><td><b>Разом</b></td><td><b>${this.score}</b>${isBest ? ' — новий рекорд!' : ''}</td></tr>
-      </table>`;
+      </table>
+      ${place ? `<p>Книга рекордів рівня: <b>${place}-е місце</b></p>` : ''}`;
     if (def.round >= ROUNDS.length) {
       // the last test passed: the certificate
-      const total = ROUNDS.reduce((sum, r) => sum + bestFor(r), 0);
+      const run = this.campaign, done = run.valid && ROUNDS.every((_, i) => (run.scores[i] ?? 0) > 0);
+      const total = done ? run.scores.reduce((a, b) => a + b, 0) : 0;
+      const gamePlace = done ? addGameRecord(this.pilot || 'ПІЛОТ', total) : 0;
+      this.campaign = { valid: false, scores: [] };                     // this run is written down once
       this.resultCls = 'cert';
-      this.resultHtml = `<h1>ВІТАЄМО!</h1>
+      this.resultHtml = `<h1>ВІТАЄМО${this.pilot ? ', ' + esc(this.pilot.toUpperCase()) : ''}!</h1>
         <p>Ви успішно склали всі ${ROUNDS.length} випробувань і отримуєте<br><b>сертифікацію віртуального пілота DragonLab</b>.</p>
-        <p>Сума ваших рекордів на всіх рівнях: <b>${total}</b></p>
+        ${done
+          ? `<p>Результат за всю гру: <b>${total}</b>${gamePlace ? ` — <b>${gamePlace}-е місце</b> у книзі рекордів` : ''}</p>`
+          : '<p>Щоб потрапити в книгу рекордів за всю гру, пройдіть усі 8 рівнів поспіль, починаючи з першого.</p>'}
+        <p><button data-act="book">Книга рекордів</button></p>
         ${this.resultHtml.replace('<h1>ЦІЛЬ УРАЖЕНО</h1>', '<h2>ОСТАННЄ ВИПРОБУВАННЯ</h2>')}
         <p>Подобається? <a href="../#support">Підтримайте справжні дрони DragonLab</a></p>
         <p class="go">${this.touch ? 'Торкніться' : 'Клацніть'} — пройти випробування знову</p>`;
@@ -522,7 +558,7 @@ export class Game {
       mode: d.mode === 'angle' ? 'СТАБ' : 'АКРО', armed: d.armed, flightTime: this.flightTime, targetTime: this.targetTime,
       voltage: d.battery.voltage, mah: d.battery.usedMah, throttle: d.throttle, speedKmh: d.speed * 3.6,
       alt: Math.max(0, d.pos.y - groundY(d.pos.x, d.pos.z) - DRONE_REST_Y), lq: this.def.videoNoise ? this.video.lq : Math.max(25, 100 - fromStart / 12),
-      roll: att.roll, pitch: att.pitch, score: this.score, round: this.def.round, roundName: this.def.name.toUpperCase() + (MODELLED.has(this.def.id) ? '' : ' [МАКЕТ]'), best: this.best,
+      pilot: this.pilot, roll: att.roll, pitch: att.pitch, score: this.score, round: this.def.round, roundName: this.def.name.toUpperCase() + (MODELLED.has(this.def.id) ? '' : ' [МАКЕТ]'), best: this.best,
       targetDist: this.target.concealed ? NaN : dist,
       targetBearing: this.target.concealed ? null : { x: bx, y: by, onScreen }, warnings, message,
     });
@@ -532,6 +568,21 @@ export class Game {
     if (this.touch) {
       this.touch.setArmed(this.drone.armed);
       this.touch.show(this.input.locked && this.state !== 'hit' && this.state !== 'crashed');
+    }
+    if (this.view === 'book' && (!this.input.locked || this.resultCls === 'cert')) {
+      if (document.pointerLockElement) document.exitPointerLock();
+      this.osd.showPanel(`${bookHtml(ROUNDS)}<p><button data-act="back">Назад</button></p>`, 'bookcard');
+      return;
+    }
+    if (!this.input.locked && (!this.pilot || this.view === 'name') && this.state !== 'hit' && this.state !== 'crashed') {
+      this.osd.showPanel(this.nameCard(), 'mission');
+      const input = this.osd.panel.querySelector<HTMLInputElement>('#pilot');
+      if (input && !input.dataset.ready) {
+        input.dataset.ready = '1';
+        input.focus();
+        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.panelAction('name-ok'); });
+      }
+      return;
     }
     if ((this.state === 'hit' || this.state === 'crashed')) {
       const now = performance.now();
@@ -548,6 +599,16 @@ export class Game {
     } else this.osd.showPanel(null);
   }
 
+  /** Asks for the pilot's name (before the first flight, or to change it). */
+  private nameCard() {
+    return `<h1>DragonLab FPV simulator</h1>
+      <h2>ПІЛОТ</h2>
+      <p>Введіть ім'я пілота (до ${PILOT_MAX} символів) — воно буде на OSD і в книзі рекордів.</p>
+      <p><input id="pilot" maxlength="${PILOT_MAX}" autocomplete="off" spellcheck="false" value="${esc(this.pilot)}"></p>
+      <p class="err">${this.nameError}</p>
+      <p><button data-act="name-ok">Далі</button>${this.pilot ? ' <button class="ghost" data-act="back">Скасувати</button>' : ''}</p>`;
+  }
+
   /** The mission briefing for the current round. */
   private missionCard() {
     // levels 1..8: passed ones (a record exists) green, the current one highlighted
@@ -558,6 +619,7 @@ export class Game {
       <p class="target">Ціль: <b>${this.def.name}</b></p>
       ${this.def.hint ? `<p>${this.def.hint[0].toUpperCase() + this.def.hint.slice(1)}.</p>` : ''}
       <p>Чим швидше й точніше — тим більше очок. Рекорд рівня: <b>${this.best}</b></p>
+      <p>Пілот: <b>${esc(this.pilot)}</b> <button class="ghost" data-act="name">змінити</button> <button class="ghost" data-act="book">Книга рекордів</button></p>
       <p class="go">${this.touch ? 'Торкніться, щоб почати' : 'Клацніть, щоб почати'}</p>`;
   }
 

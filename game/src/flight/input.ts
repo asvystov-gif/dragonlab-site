@@ -23,6 +23,7 @@ export class Input {
   constructor(private el: HTMLElement) {
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
+      if ((e.target as HTMLElement | null)?.closest?.('input, textarea')) return;   // typing a name, not flying
       this.keys.add(e.code);
       if (['Space', 'KeyM', 'KeyR', 'KeyP', 'KeyQ'].includes(e.code)) e.preventDefault();
       this.onEdge.forEach((f) => f(e.code));
