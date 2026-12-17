@@ -1,5 +1,6 @@
 // Betaflight-style on-screen display, plain DOM over the canvas.
 import dragonUrl from './badges/dragon.svg?url';
+import chevronUrl from './badges/chevron.svg?url';
 const css = `
 #osd{position:fixed;inset:0;pointer-events:none;font:700 clamp(13px,2.1vmin,22px)/1.15 "Lucida Console","Courier New",monospace;color:#fff;
   text-shadow:1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;letter-spacing:.04em;z-index:5}
@@ -85,7 +86,7 @@ export class Osd {
       `<div class="o cross"><i style="left:-14px;top:-1px;width:10px;height:2px"></i><i style="left:4px;top:-1px;width:10px;height:2px"></i>
        <i style="left:-1px;top:-14px;width:2px;height:10px"></i><i style="left:-1px;top:4px;width:2px;height:10px"></i></div>
        <div id="horizon"></div><div id="arrow">▲</div>
-       <img class="badge l" src="${dragonUrl}" alt="">`;
+       <img class="badge l" src="${dragonUrl}" alt=""><img class="badge r" src="${chevronUrl}" alt="">`;
     document.body.appendChild(root);
     root.querySelectorAll<HTMLElement>('[data-k]').forEach((e) => (this.el[e.dataset.k!] = e));
     this.horizon = root.querySelector('#horizon')!;
