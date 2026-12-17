@@ -530,6 +530,11 @@ export class Game {
   private updateCamera() {
     this.camera.position.copy(this.drone.pos);
     this.camera.quaternion.copy(this.drone.quat).multiply(this.tiltQ);
+    // Near the ground the grass under the lens is closer than the usual near plane and got cut away (a strip of sky
+    // at the bottom of the screen before take-off): pull the near plane in when low, keep 0.25 m (depth precision) above.
+    const h = this.drone.pos.y - groundY(this.drone.pos.x, this.drone.pos.z);
+    const near = Math.min(0.25, Math.max(0.03, h * 0.3));
+    if (Math.abs(near - this.camera.near) > 0.005) { this.camera.near = near; this.camera.updateProjectionMatrix(); }
   }
 
   private updateOsd() {
