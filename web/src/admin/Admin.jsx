@@ -478,9 +478,10 @@ function Settings({ toast }) {
   const [emails, setEmails] = useState('')
   const [contact, setContact] = useState('')
   const [enabled, setEnabled] = useState(null)
+  const [game, setGame] = useState(null)
   useEffect(() => {
     api('settings')
-      .then((s) => { setEmails(s.notify_emails.join('\n')); setContact((s.contact_emails || []).join('\n')); setEnabled(s.merch_enabled) })
+      .then((s) => { setEmails(s.notify_emails.join('\n')); setContact((s.contact_emails || []).join('\n')); setEnabled(s.merch_enabled); setGame(s.game_enabled) })
       .catch((e) => toast(e.message, true))
   }, [toast])
   const toggle = async (v) => {
@@ -488,6 +489,15 @@ function Settings({ toast }) {
       await api('settings', { method: 'PUT', body: { merch_enabled: v } })
       setEnabled(v)
       toast(v ? 'Мерч увімкнено на сайті' : 'Мерч вимкнено на сайті')
+    } catch (e) {
+      toast(e.message, true)
+    }
+  }
+  const toggleGame = async (v) => {
+    try {
+      await api('settings', { method: 'PUT', body: { game_enabled: v } })
+      setGame(v)
+      toast(v ? 'Гру увімкнено на сайті' : 'Гру вимкнено на сайті')
     } catch (e) {
       toast(e.message, true)
     }
@@ -510,6 +520,15 @@ function Settings({ toast }) {
         </label>
         <div className="hint" style={{ marginTop: 8 }}>
           Коли вимкнено, відвідувачі не бачать пункту «Мерч», кошика й блоку на головній, а нові замовлення не приймаються. Адмінка й наявні замовлення працюють як завжди. Зміна видна на сайті протягом ~1 хвилини.
+        </div>
+      </div>
+      <div className="acard" style={{ maxWidth: 560, marginBottom: 16 }}>
+        <label style={{ display: 'flex', gap: 10, alignItems: 'center', fontWeight: 600, cursor: 'pointer' }}>
+          <input type="checkbox" checked={!!game} disabled={game === null} onChange={(e) => toggleGame(e.target.checked)} style={{ width: 20, height: 20 }} />
+          Гра «DragonLab FPV simulator» на сайті {game === null ? '' : game ? '— увімкнено' : '— вимкнено'}
+        </label>
+        <div className="hint" style={{ marginTop: 8 }}>
+          Коли вимкнено, на головній немає кнопки «Грати», а сторінка гри показує, що гра тимчасово недоступна. Зміна видна на сайті протягом ~1 хвилини.
         </div>
       </div>
       <div className="acard" style={{ maxWidth: 560 }}>

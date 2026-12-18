@@ -3,7 +3,7 @@ import { json, parseJson, getSetting } from '../../server/lib.js'
 
 export async function onRequestGet({ env }) {
   // the whole merch feature can be switched off in admin → settings
-  if ((await getSetting(env, 'merch_enabled', true)) === false)
+  if ((await getSetting(env, 'merch_enabled', false)) !== true)
     return json({ enabled: false, collections: [], items: [], top: {} }, 200, { 'cache-control': 'public, max-age=60' })
   const [colls, items, top] = await env.DB.batch([
     env.DB.prepare('SELECT id, name, sort FROM collections ORDER BY sort, id'),

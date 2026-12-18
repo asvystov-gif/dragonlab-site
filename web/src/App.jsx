@@ -145,8 +145,23 @@ function Header() {
   )
 }
 
+// The Play button follows admin → settings (/api/features); where there is no API (GitHub Pages) the game stays on.
+function useGameEnabled() {
+  const [on, setOn] = useState(null)
+  useEffect(() => {
+    let alive = true
+    fetch('/api/features', { headers: { accept: 'application/json' } })
+      .then((r) => (r.ok && (r.headers.get('content-type') || '').includes('json') ? r.json() : null))
+      .then((d) => alive && setOn(!(d && d.game === false)))
+      .catch(() => alive && setOn(true))
+    return () => { alive = false }
+  }, [])
+  return on
+}
+
 function Hero() {
   const { t } = useLang()
+  const game = useGameEnabled()
   return (
     <section className="hero" id="top">
       <video
@@ -164,7 +179,7 @@ function Hero() {
         <p>{t.heroText}</p>
         <div className="hero__actions">
           <a href="#support" className="btn" data-umami-event="support-hero">{t.supportBtn}</a>
-          <a href={`${import.meta.env.BASE_URL}game/`} className="btn btn--outline hero__play" data-umami-event="play-hero">▶ {t.playBtn}</a>
+          {game && <a href={`${import.meta.env.BASE_URL}game/`} className="btn btn--outline hero__play" data-umami-event="play-hero">▶ {t.playBtn}</a>}
         </div>
       </div>
     </section>
