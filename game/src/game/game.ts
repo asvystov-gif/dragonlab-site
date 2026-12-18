@@ -76,6 +76,8 @@ export class Game {
   /** The pilot's name (asked before the first flight) and what the menu shows: the mission, the name form or the record book. */
   private pilot = getPilot();
   private view: 'menu' | 'name' | 'book' = 'menu';
+  /** The controls window is open on level 1; from level 2 on it is folded to its title and opens on a click. */
+  private ctrlOpen: boolean | null = null;
   private nameError = '';
   /** A run through the whole game: valid only when it started at level 1 and went on level by level. */
   private campaign = { valid: roundFromUrl() === 1, scores: [] as number[] };
@@ -151,6 +153,7 @@ export class Game {
     if (act === 'name') { this.view = 'name'; this.nameError = ''; }
     else if (act === 'book') this.view = 'book';
     else if (act === 'back') this.view = 'menu';
+    else if (act === 'ctrl') this.ctrlOpen = !this.isCtrlOpen();
     else if (act === 'name-ok') {
       const input = this.osd.panel.querySelector<HTMLInputElement>('#pilot');
       const name = setPilot(input?.value ?? '');
@@ -630,6 +633,8 @@ export class Game {
       <p class="go">${this.touch ? 'Торкніться, щоб почати' : 'Клацніть, щоб почати'}</p>`;
   }
 
+  private isCtrlOpen() { return this.ctrlOpen ?? this.def.round === 1; }
+
   /** A reminder of the controls (touch or keyboard and mouse). */
   private controlsCard() {
     const rows = this.touch ? [
@@ -651,7 +656,8 @@ export class Game {
       ['<kbd>N</kbd>', 'звук увімкнути / вимкнути'],
       ['<kbd>Esc</kbd>', 'пауза'],
     ];
-    return `<h2>КЕРУВАННЯ</h2>
+    if (!this.isCtrlOpen()) return '<h2 class="fold" data-act="ctrl">КЕРУВАННЯ ▸ <small>натисніть, щоб показати клавіші</small></h2>';
+    return `<h2 class="fold" data-act="ctrl">КЕРУВАННЯ ${this.def.round > 1 ? '▾' : ''}</h2>
       <table>${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>
       ${this.touch ? '<p>Тримайте телефон горизонтально.</p>' : ''}`;
   }

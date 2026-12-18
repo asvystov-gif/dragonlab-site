@@ -44,6 +44,8 @@ const css = `
 #panel .mission .target{font-size:1.25em;margin:6px 0}
 #panel .ctrl{padding:10px 22px;font-size:.82em;line-height:1.35;background:rgba(12,14,12,.8);border-color:#ffffff2a}
 #panel .ctrl h2{font-size:1em;color:#cfcfcf;margin:0 0 4px}
+#panel .ctrl .fold{cursor:pointer;margin:0;padding:2px 0}#panel .ctrl .fold:hover{color:#ffd400}#panel .ctrl .fold small{font-weight:400;letter-spacing:0;color:#999;margin-left:6px}
+#panel .ctrl table{margin-top:4px}
 #panel .ctrl table{margin:0 auto}#panel .ctrl td{padding:1px 8px}
 #panel .levels{display:flex;gap:6px;justify-content:center;margin:10px 0 6px}
 #panel .levels span{width:2em;height:2em;line-height:2em;border-radius:50%;border:2px solid #ffffff55;color:#ffffffaa;font-weight:700;font-size:.95em}
