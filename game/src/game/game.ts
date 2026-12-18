@@ -291,7 +291,7 @@ export class Game {
         if (this.airborne && this.target.jamming(this.drone.pos) >= 1) this.jamT += STEP;
         else this.jamT = Math.max(0, this.jamT - STEP);
         if (this.jamT > 0.8 && this.state === 'flying') {
-          this.startFall('РЕБ — ВТРАТА СИГНАЛУ', 'РЕБ: ВТРАТА КЕРУВАННЯ — ДРОН УПАВ', 0.4);
+          this.startFall('РЕБ – ВТРАТА СИГНАЛУ', 'РЕБ: ВТРАТА КЕРУВАННЯ – ДРОН УПАВ', 0.4);
           break;
         }
         if (this.def.fire) for (const a of this.ambushes) a.update(STEP, this.airborne ? this.drone.pos : null, this.def.fire, (from) => this.fireBurst(from));
@@ -386,7 +386,7 @@ export class Game {
 
     if (this.target.contains(d.pos, DRONE_RADIUS)) {
       if (d.speed >= MIN_HIT_SPEED) this.finishHit();
-      else this.finishCrash('ПОВІЛЬНИЙ КОНТАКТ — ІНІЦІАЦІЯ НЕ СПРАЦЮВАЛА');
+      else this.finishCrash('ПОВІЛЬНИЙ КОНТАКТ – ІНІЦІАЦІЯ НЕ СПРАЦЮВАЛА');
       return;
     }
     if (this.nets.hit(d.pos, DRONE_RADIUS)) {
@@ -429,7 +429,7 @@ export class Game {
   private hitTree(t: { x: number; z: number; r: number; h: number }) {
     const d = this.drone;
     const bush = t.h < 2.5;
-    this.startFall(bush ? 'ЗАЧЕПИВ КУЩ' : 'ЗІТКНЕННЯ З ДЕРЕВОМ', bush ? 'ЗАЧЕПИВ КУЩ — ДРОН УПАВ' : 'ЗІТКНЕННЯ З ДЕРЕВОМ — ДРОН УПАВ', 1);
+    this.startFall(bush ? 'ЗАЧЕПИВ КУЩ' : 'ЗІТКНЕННЯ З ДЕРЕВОМ', bush ? 'ЗАЧЕПИВ КУЩ – ДРОН УПАВ' : 'ЗІТКНЕННЯ З ДЕРЕВОМ – ДРОН УПАВ', 1);
     const n = new THREE.Vector3(d.pos.x - t.x, 0, d.pos.z - t.z);
     if (n.lengthSq() < 1e-6) n.set(1, 0, 0);
     n.normalize();
@@ -443,8 +443,8 @@ export class Game {
   /** What to do after a round: keys on a computer, a tap on a phone. */
   private againHint() {
     return this.touch
-      ? '<p class="go">Торкніться — спробувати ще раз</p>'
-      : '<p class="go">Клацніть або <kbd>R</kbd> — спробувати ще раз</p>';
+      ? '<p class="go">Торкніться – спробувати ще раз</p>'
+      : '<p class="go">Клацніть або <kbd>R</kbd> – спробувати ще раз</p>';
   }
 
   private finishCrash(reason: string) {
@@ -484,7 +484,7 @@ export class Game {
         ${weakRow}
         <tr><td>Бонус за час</td><td>+${timeBonus}</td></tr>
         <tr><td>Бонус за батарею</td><td>+${batBonus}</td></tr>
-        <tr><td><b>Разом</b></td><td><b>${this.score}</b>${isBest ? ' — новий рекорд!' : ''}</td></tr>
+        <tr><td><b>Разом</b></td><td><b>${this.score}</b>${isBest ? ' – новий рекорд!' : ''}</td></tr>
       </table>
       ${place ? `<p>Книга рекордів рівня: <b>${place}-е місце</b></p>` : ''}`;
     if (def.round >= ROUNDS.length) {
@@ -497,12 +497,12 @@ export class Game {
       this.resultHtml = `<h1>ВІТАЄМО${this.pilot ? ', ' + esc(this.pilot.toUpperCase()) : ''}!</h1>
         <p>Ви успішно склали всі ${ROUNDS.length} випробувань і отримуєте<br><b>сертифікацію віртуального пілота DragonLab</b>.</p>
         ${done
-          ? `<p>Результат за всю гру: <b>${total}</b>${gamePlace ? ` — <b>${gamePlace}-е місце</b> у книзі рекордів` : ''}</p>`
+          ? `<p>Результат за всю гру: <b>${total}</b>${gamePlace ? ` – <b>${gamePlace}-е місце</b> у книзі рекордів` : ''}</p>`
           : '<p>Щоб потрапити в книгу рекордів за всю гру, пройдіть усі 8 рівнів поспіль, починаючи з першого.</p>'}
         <p><button data-act="book">Книга рекордів</button></p>
         ${this.resultHtml.replace('<h1>ЦІЛЬ УРАЖЕНО</h1>', '<h2>ОСТАННЄ ВИПРОБУВАННЯ</h2>')}
         <p>Подобається? <a href="../#support">Підтримайте справжні дрони DragonLab</a></p>
-        <p class="go">${this.touch ? 'Торкніться' : 'Клацніть'} — пройти випробування знову</p>`;
+        <p class="go">${this.touch ? 'Торкніться' : 'Клацніть'} – пройти випробування знову</p>`;
     } else {
       this.resultHtml += `<p class="go">Наступний рівень через {{N}} с · ${this.touch ? 'торкніться' : 'клацніть'}, щоб перейти зараз</p>
         <p>Подобається? <a href="../#support">Підтримайте справжні дрони DragonLab</a></p>`;
@@ -612,7 +612,7 @@ export class Game {
   private nameCard() {
     return `<h1>DragonLab FPV simulator</h1>
       <h2>ПІЛОТ</h2>
-      <p>Введіть ім'я пілота (до ${PILOT_MAX} символів) — воно буде на OSD і в книзі рекордів.</p>
+      <p>Введіть ім'я пілота (до ${PILOT_MAX} символів) – воно буде на OSD і в книзі рекордів.</p>
       <p><input id="pilot" maxlength="${PILOT_MAX}" autocomplete="off" spellcheck="false" value="${esc(this.pilot)}"></p>
       <p class="err">${this.nameError}</p>
       <p><button data-act="name-ok">Далі</button>${this.pilot ? ' <button class="ghost" data-act="back">Скасувати</button>' : ''}</p>`;
@@ -627,7 +627,7 @@ export class Game {
       <h2>ЗАВДАННЯ МІСІЇ · РІВЕНЬ ${this.def.round}/${ROUNDS.length}</h2>
       <p class="target">Ціль: <b>${this.def.name}</b></p>
       ${this.def.hint ? `<p>${this.def.hint[0].toUpperCase() + this.def.hint.slice(1)}.</p>` : ''}
-      <p>Чим швидше й точніше — тим більше очок. Рекорд рівня: <b>${this.best}</b></p>
+      <p>Чим швидше й точніше – тим більше очок. Рекорд рівня: <b>${this.best}</b></p>
       <p>Пілот: <b>${esc(this.pilot)}</b> <button class="ghost" data-act="name">змінити</button> <button class="ghost" data-act="book">Книга рекордів</button></p>
       <p>Щоб злетіти, <b>заармте дрон</b> (увімкніть мотори): ${this.touch ? 'кнопка <kbd>ARM</kbd> угорі' : '<kbd>Пробіл</kbd>'}</p>
       <p class="go">${this.touch ? 'Торкніться, щоб почати' : 'Клацніть, щоб почати'}</p>`;
@@ -638,9 +638,9 @@ export class Game {
   /** A reminder of the controls (touch or keyboard and mouse). */
   private controlsCard() {
     const rows = this.touch ? [
-      ['Лівий палець', 'вгору / вниз — висота, вліво / вправо — поворот'],
-      ['Правий палець', 'нахил дрона (крен і тангаж); відпустіть — дрон вирівняється'],
-      ['ARM', 'старт; повторно — дизарм'],
+      ['Лівий палець', 'вгору / вниз – висота, вліво / вправо – поворот'],
+      ['Правий палець', 'нахил дрона (крен і тангаж); відпустіть – дрон вирівняється'],
+      ['ARM', 'старт; повторно – дизарм'],
       ['РЕЖИМ', 'стабілізація / акро'],
       ['⟲', 'почати рівень заново'],
       ['🔊', 'звук увімкнути / вимкнути'],
@@ -650,7 +650,7 @@ export class Game {
       ['<kbd>Q</kbd>', 'вирівняти дрон (стабілізація)'],
       ['<kbd>W</kbd> / <kbd>S</kbd>', 'вгору / вниз (газ в акро)'],
       ['<kbd>A</kbd> / <kbd>D</kbd>', 'поворот вліво / вправо'],
-      ['<kbd>Пробіл</kbd>', 'арм (старт); повторно — дизарм'],
+      ['<kbd>Пробіл</kbd>', 'арм (старт); повторно – дизарм'],
       ['<kbd>M</kbd>', 'режим: стабілізація / акро'],
       ['<kbd>R</kbd>', 'почати рівень заново'],
       ['<kbd>N</kbd>', 'звук увімкнути / вимкнути'],
