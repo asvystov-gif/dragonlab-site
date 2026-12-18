@@ -62,7 +62,7 @@ const css = `
 #panel .err{color:#ff8080;min-height:1.2em;margin:4px 0}
 #panel .bookcard{width:min(760px,94vw);max-height:92vh;overflow:auto;touch-action:pan-y}
 #panel table.book{margin:4px auto 10px}#panel table.book td{padding:1px 8px}#panel .who{font-weight:700}#panel .when{color:#aaa;font-size:.85em}
-#panel .levelbook{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 16px;font-size:.88em}
+#panel .booktabs{margin:4px 0 10px}#panel .bookcard .levels span{cursor:pointer}#panel .bookcard table.book{font-size:1.05em}
 #panel h3{margin:8px 0 2px;font-size:1em;color:#ffd400}#panel .none{color:#999;margin:2px 0 8px}
 #panel h1{margin:0 0 6px;font-size:1.7em;letter-spacing:.05em}
 #panel kbd{background:#333;border:1px solid #666;border-radius:4px;padding:1px 6px;font:inherit;font-size:.9em}

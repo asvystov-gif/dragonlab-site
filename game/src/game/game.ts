@@ -76,6 +76,8 @@ export class Game {
   /** The pilot's name (asked before the first flight) and what the menu shows: the mission, the name form or the record book. */
   private pilot = getPilot();
   private view: 'menu' | 'name' | 'book' = 'menu';
+  /** Record book page: 0 overall, 1..8 a level. */
+  private bookLevel = 0;
   /** The controls window is open on level 1; from level 2 on it is folded to its title and opens on a click. */
   private ctrlOpen: boolean | null = null;
   private nameError = '';
@@ -151,7 +153,10 @@ export class Game {
   /** Buttons in the menu windows: the pilot's name, the record book. */
   private panelAction(act: string) {
     if (act === 'name') { this.view = 'name'; this.nameError = ''; }
-    else if (act === 'book') this.view = 'book';
+    else if (act === 'book') { this.view = 'book'; this.bookLevel = 0; }
+    else if (act === 'book-all') this.bookLevel = 0;
+    else if (act === 'book-lvl') this.bookLevel = this.bookLevel || this.def.round;
+    else if (act.startsWith('book-lvl:')) this.bookLevel = Number(act.slice(9)) || 1;
     else if (act === 'back') this.view = 'menu';
     else if (act === 'ctrl') this.ctrlOpen = !this.isCtrlOpen();
     else if (act === 'name-ok') {
@@ -580,7 +585,7 @@ export class Game {
     }
     if (this.view === 'book' && (!this.input.locked || this.resultCls === 'cert')) {
       if (document.pointerLockElement) document.exitPointerLock();
-      this.osd.showPanel(`${bookHtml(ROUNDS)}<p><button data-act="back">Назад</button></p>`, 'bookcard');
+      this.osd.showPanel(`${bookHtml(ROUNDS, this.bookLevel)}<p><button data-act="back">Назад</button></p>`, 'bookcard');
       return;
     }
     if (!this.input.locked && (!this.pilot || this.view === 'name') && this.state !== 'hit' && this.state !== 'crashed') {

@@ -58,16 +58,22 @@ export function addGameRecord(name: string, score: number) {
 
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-/** The record book as HTML: the whole-game table first, then one table per level. */
-export function bookHtml(levels: { id: string; round: number; name: string }[]) {
+/** The record book as HTML. `level` 0: the overall records (whole game, by points); 1..8: that level's table. */
+export function bookHtml(levels: { id: string; round: number; name: string }[], level = 0) {
   const b = load();
   const table = (list: Entry[], empty: string) => list.length
     ? `<table class="book">${list.map((e, i) =>
       `<tr><td>${i + 1}.</td><td class="who">${esc(e.name)}</td><td><b>${e.score}</b></td><td class="when">${e.date}</td></tr>`).join('')}</table>`
     : `<p class="none">${empty}</p>`;
-  return `<h1>КНИГА РЕКОРДІВ</h1>
-    <h2>ВСЯ ГРА · 8 РІВНІВ ПОСПІЛЬ</h2>
-    ${table(b.games, 'Ще ніхто не пройшов усі 8 рівнів поспіль.')}
-    <div class="levelbook">${levels.map((l) =>
-      `<div><h3>Рівень ${l.round}: ${esc(l.name)}</h3>${table((b.levels[l.id] ?? []).slice(0, 5), 'ще немає')}</div>`).join('')}</div>`;
+  const tabs = `<p class="booktabs"><button class="${level ? 'ghost' : ''}" data-act="book-all">Загальні рекорди</button>
+    <button class="${level ? '' : 'ghost'}" data-act="book-lvl">По рівнях</button></p>`;
+  if (!level) return `<h1>КНИГА РЕКОРДІВ</h1>${tabs}
+    <h2>ЗАГАЛЬНІ РЕКОРДИ · 8 РІВНІВ ПОСПІЛЬ</h2>
+    ${table(b.games, 'Ще ніхто не пройшов усі 8 рівнів поспіль.')}`;
+  const l = levels.find((x) => x.round === level) ?? levels[0];
+  return `<h1>КНИГА РЕКОРДІВ</h1>${tabs}
+    <div class="levels">${levels.map((x) =>
+      `<span class="${x.round === l.round ? 'cur' : ''}" data-act="book-lvl:${x.round}">${x.round}</span>`).join('')}</div>
+    <h2>РІВЕНЬ ${l.round}: ${esc(l.name)}</h2>
+    ${table(b.levels[l.id] ?? [], 'На цьому рівні рекордів ще немає.')}`;
 }
