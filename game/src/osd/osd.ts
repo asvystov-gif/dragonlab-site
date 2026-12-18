@@ -13,6 +13,15 @@ const css = `
 #osd .warn{left:50%;top:62%;transform:translateX(-50%);text-align:center;color:#ff4040;animation:bl .6s steps(2) infinite}
 @keyframes bl{50%{opacity:0}}
 #osd .big{font-size:1.5em}
+#osd .armtip{position:absolute;left:50%;top:56%;transform:translateX(-50%);width:min(460px,88vw);box-sizing:border-box;padding:12px 18px;
+  background:rgba(10,12,10,.82);border:2px solid #ffd400;border-radius:10px;color:#fff;text-align:center;white-space:normal;
+  font:600 15px/1.4 system-ui,sans-serif;text-shadow:none;box-shadow:0 0 24px #ffd40044;display:none}
+#osd .armtip b{color:#ffd400}#osd .armtip .key{display:inline-block;margin:6px 0 4px;padding:6px 26px;border:2px solid #ffd400;border-radius:8px;
+  font-size:1.15em;color:#ffd400;animation:tip 1s ease-in-out infinite}
+#osd .armtip.touch{top:calc(max(6px,env(safe-area-inset-top)) + 128px)}
+#osd .armtip.touch:before{content:'▲';position:absolute;left:var(--arm-x,50%);top:-26px;transform:translateX(-50%);color:#ffd400;font-size:22px;
+  animation:tip 1s ease-in-out infinite}
+@keyframes tip{50%{opacity:.35}}
 #osd{--badge:clamp(40px,9vmin,90px)}
 #osd .badge{position:absolute;top:max(2%,env(safe-area-inset-top));height:var(--badge);opacity:.5}
 #osd .badge.l{left:max(1.5%,env(safe-area-inset-left))}#osd .badge.r{right:max(1.5%,env(safe-area-inset-right))}
@@ -69,6 +78,8 @@ export interface OsdData {
   pilot: string;
   targetDist: number; targetBearing: { x: number; y: number; onScreen: boolean } | null;
   warnings: string[]; message: string;
+  /** Before take-off: explain arming (keyboard or touch), or '' to hide. */
+  armTip: '' | 'desk' | 'touch';
 }
 
 const fmt = (t: number) => {
@@ -81,6 +92,8 @@ export class Osd {
   private horizon: HTMLElement;
   private arrow: HTMLElement;
   panel: HTMLElement;
+  private armTip: HTMLElement;
+  private armTipMode = '';
   private lastHtml = '';
 
   constructor() {
@@ -93,12 +106,13 @@ export class Osd {
       .map((k) => `<div class="o ${k}" data-k="${k}"></div>`).join('') +
       `<div class="o cross"><i style="left:-14px;top:-1px;width:10px;height:2px"></i><i style="left:4px;top:-1px;width:10px;height:2px"></i>
        <i style="left:-1px;top:-14px;width:2px;height:10px"></i><i style="left:-1px;top:4px;width:2px;height:10px"></i></div>
-       <div id="horizon"></div><div id="arrow">▲</div>
+       <div id="horizon"></div><div id="arrow">▲</div><div class="armtip"></div>
        <img class="badge l" src="${dragonUrl}" alt=""><img class="badge r" src="${chevronUrl}" alt="">`;
     document.body.appendChild(root);
     root.querySelectorAll<HTMLElement>('[data-k]').forEach((e) => (this.el[e.dataset.k!] = e));
     this.horizon = root.querySelector('#horizon')!;
     this.arrow = root.querySelector('#arrow')!;
+    this.armTip = root.querySelector('.armtip')!;
     this.horizon.innerHTML = [-2, -1, 1, 2].map((i) => `<i data-p="${i}" style="left:-${i < 0 ? 70 : 70}px;width:${i % 2 ? 140 : 90}px"></i>`).join('');
     this.panel = document.createElement('div');
     this.panel.id = 'panel';
@@ -130,6 +144,18 @@ export class Osd {
     this.el.warn.classList.toggle('big', !!d.message);
     this.el.warn.style.animation = d.message ? 'none' : '';
     this.el.warn.style.color = d.message ? '#fff' : '#ff4040';
+    if (d.armTip !== this.armTipMode) {
+      this.armTipMode = d.armTip;
+      this.armTip.style.display = d.armTip ? 'block' : 'none';
+      this.armTip.classList.toggle('touch', d.armTip === 'touch');
+      this.armTip.innerHTML = d.armTip === 'touch'
+        ? `Щоб злетіти, <b>заармте дрон</b> — натисніть кнопку <b>ARM</b> угорі.<br>
+           Арм — це увімкнення моторів: поки дрон не заармлений, пропелери не крутяться.<br>
+           Потім лівий палець угору — дрон піде вгору.`
+        : `Щоб злетіти, <b>заармте дрон</b> — натисніть<br><span class="key">ПРОБІЛ</span><br>
+           Арм — це увімкнення моторів: поки дрон не заармлений, пропелери не крутяться.<br>
+           Потім <b>W</b> — вгору, мишею — нахил.`;
+    }
 
     // artificial horizon: bars shift with pitch, rotate with roll
     const px = 6; // pixels per degree

@@ -549,7 +549,6 @@ export class Game {
     if (this.jam > 0.15) warnings.push(this.jam >= 1 ? 'РЕБ!' : 'РЕБ');
     if (this.state === 'flying' && this.hits > 0) warnings.push(`ПОШКОДЖЕНО ${this.hits}/${this.def.fire?.hitsToLose ?? 3}`);
     let message = this.message || (this.hitMsg > 0 ? 'ВЛУЧАННЯ В ДРОН' : '') || (this.messageT > 0 ? this.note : '');
-    if (!message && this.state === 'ready' && this.input.locked) message = this.touch ? 'ARM — СТАРТ' : 'ПРОБІЛ — АРМ';
 
     const v = this.target.position.clone().setY(this.target.position.y + 1).project(this.camera);
     let nx = v.x, ny = v.y;
@@ -566,12 +565,14 @@ export class Game {
       pilot: this.pilot, roll: att.roll, pitch: att.pitch, score: this.score, round: this.def.round, roundName: this.def.name.toUpperCase() + (MODELLED.has(this.def.id) ? '' : ' [МАКЕТ]'), best: this.best,
       targetDist: this.target.concealed ? NaN : dist,
       targetBearing: this.target.concealed ? null : { x: bx, y: by, onScreen }, warnings, message,
+      armTip: this.state === 'ready' && this.input.locked ? (this.touch ? 'touch' : 'desk') : '',
     });
   }
 
   private updatePanel() {
     if (this.touch) {
       this.touch.setArmed(this.drone.armed);
+      this.touch.setArmHint(this.state === 'ready' && this.input.locked);
       this.touch.show(this.input.locked && this.state !== 'hit' && this.state !== 'crashed');
     }
     if (this.view === 'book' && (!this.input.locked || this.resultCls === 'cert')) {
@@ -625,6 +626,7 @@ export class Game {
       ${this.def.hint ? `<p>${this.def.hint[0].toUpperCase() + this.def.hint.slice(1)}.</p>` : ''}
       <p>Чим швидше й точніше — тим більше очок. Рекорд рівня: <b>${this.best}</b></p>
       <p>Пілот: <b>${esc(this.pilot)}</b> <button class="ghost" data-act="name">змінити</button> <button class="ghost" data-act="book">Книга рекордів</button></p>
+      <p>Щоб злетіти, <b>заармте дрон</b> (увімкніть мотори): ${this.touch ? 'кнопка <kbd>ARM</kbd> угорі' : '<kbd>Пробіл</kbd>'}</p>
       <p class="go">${this.touch ? 'Торкніться, щоб почати' : 'Клацніть, щоб почати'}</p>`;
   }
 

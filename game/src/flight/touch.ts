@@ -18,6 +18,8 @@ const css = `
   padding:9px 12px;min-width:44px;touch-action:none}
 #touch button.arm{background:#b0201c99;border-color:#ff8080}
 #touch button.arm.on{background:#2a7a2a99;border-color:#80ff80}
+#touch button.arm.hint{border:2px solid #ffd400;box-shadow:0 0 0 0 #ffd400aa;animation:armhint 1s ease-out infinite}
+@keyframes armhint{0%{box-shadow:0 0 0 0 #ffd400cc}100%{box-shadow:0 0 0 14px #ffd40000}}
 #rotate{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:#000;color:#fff;
   font:600 18px system-ui,sans-serif;text-align:center;padding:20px}
 @media (orientation:portrait){body.touch-on #rotate{display:flex}}
@@ -120,6 +122,15 @@ export class TouchControls {
   }
 
   setMuted(muted: boolean) { this.muteBtn.textContent = muted ? '🔇' : '🔊'; }
+
+  /** Pulse the ARM button before take-off and tell the OSD tip where it is (for its arrow). */
+  setArmHint(on: boolean) {
+    this.armBtn.classList.toggle('hint', on);
+    if (on) {
+      const r = this.armBtn.getBoundingClientRect(), tip = document.querySelector<HTMLElement>('#osd .armtip');
+      if (tip) { const t = tip.getBoundingClientRect(); if (t.width) tip.style.setProperty('--arm-x', `${r.left + r.width / 2 - t.left}px`); }
+    }
+  }
 
   setArmed(armed: boolean) {
     const text = armed ? 'DISARM' : 'ARM';
