@@ -31,6 +31,13 @@ jobs:
           node-version: 20
       - run: npm install
       - run: npm run build
+      - name: Build game and publish it as /game/
+        working-directory: game
+        run: |
+          npm ci
+          npm run build
+          mkdir -p ../web/dist/game
+          cp -r dist/. ../web/dist/game/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web/dist

@@ -162,7 +162,10 @@ function Hero() {
       <div className="container hero__content">
         <h1>{t.heroTitle}</h1>
         <p>{t.heroText}</p>
-        <a href="#support" className="btn" data-umami-event="support-hero">{t.supportBtn}</a>
+        <div className="hero__actions">
+          <a href="#support" className="btn" data-umami-event="support-hero">{t.supportBtn}</a>
+          <a href={`${import.meta.env.BASE_URL}game/`} className="btn btn--outline hero__play" data-umami-event="play-hero">▶ {t.playBtn}</a>
+        </div>
       </div>
     </section>
   )
